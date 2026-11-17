@@ -1,0 +1,82 @@
+{
+    "formatversion": 1,
+    "name": "Programming assignment",
+    "description": "Scores go up in **half points**. Remarks are for markers only: students don't see them.",
+    "descriptionformat": 4,
+    "options": {
+        "sortlevelsasc": 1,
+        "lockzeropoints": 1,
+        "alwaysshowdefinition": 1,
+        "showdescriptionteacher": 1,
+        "showdescriptionstudent": 1,
+        "showscoreteacher": 1,
+        "showscorestudent": 1,
+        "enableremarks": 1,
+        "showremarksstudent": 0
+    },
+    "criteria": [
+        {
+            "description": "Correctness",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "Doesn't run."
+                },
+                {
+                    "score": 2.5,
+                    "definition": "Runs, but fails most tests."
+                },
+                {
+                    "score": 5,
+                    "definition": "Passes about half the tests."
+                },
+                {
+                    "score": 7.5,
+                    "definition": "Passes most tests."
+                },
+                {
+                    "score": 10,
+                    "definition": "Passes every test, including edge cases."
+                }
+            ]
+        },
+        {
+            "description": "Readability",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "Hard to follow: unclear names, no structure."
+                },
+                {
+                    "score": 1.5,
+                    "definition": "Some clear names and functions, but long or repeated code."
+                },
+                {
+                    "score": 3,
+                    "definition": "Clear names, short functions, no repetition."
+                }
+            ]
+        },
+        {
+            "description": "Tests",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "No tests."
+                },
+                {
+                    "score": 1,
+                    "definition": "A few tests of the main case."
+                },
+                {
+                    "score": 2,
+                    "definition": "Tests cover the main case and some edge cases."
+                },
+                {
+                    "score": 3,
+                    "definition": "Tests cover the edge cases and failures too."
+                }
+            ]
+        }
+    ]
+}

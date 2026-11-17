@@ -186,6 +186,15 @@ Teachers can export a definition as JSON and import it on the same site or anoth
   `.ods` files through `spreadsheet_reader::read()` and `definition_importer::from_rows()`, and
   JSON through `from_json()`. Both give the same structure to `definition_transfer::import()`,
   which keeps the current name, description and options when the import has none.
+- `cli/import.php` does the same from the command line, for an area (`--areaid`) or an
+  activity (`--cmid`, with `--area` when it has several). It goes through the same
+  `can_import()`, `definition_importer` and `import_definition()`, so the rules above apply.
+  Extras: `--activate` makes Matrix the area's method, `--ready` marks the form ready instead
+  of a draft, `--user` sets the author (default: the main admin) and `--dry-run` only reports
+  what would be imported. A relative `--file` is resolved against the shell's `PWD`, because
+  Moodle's setup changes to the script's directory. Even a dry run can create an empty
+  `grading_areas` row, because `grading_manager::get_controller()` makes one when it is
+  missing, as core's Advanced grading page does.
 
 ### Text filters and multiple languages
 

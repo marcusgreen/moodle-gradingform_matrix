@@ -1,0 +1,40 @@
+{
+    "formatversion": 1,
+    "name": "<span lang=\"en\" class=\"multilang\">Presentation</span><span lang=\"de\" class=\"multilang\">Präsentation</span><span lang=\"fr\" class=\"multilang\">Présentation</span>",
+    "criteria": [
+        {
+            "description": "<span lang=\"en\" class=\"multilang\">Content</span><span lang=\"de\" class=\"multilang\">Inhalt</span><span lang=\"fr\" class=\"multilang\">Contenu</span>",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "<span lang=\"en\" class=\"multilang\">**Weak**</span><span lang=\"de\" class=\"multilang\">**Schwach**</span><span lang=\"fr\" class=\"multilang\">**Faible**</span>\n\n<span lang=\"en\" class=\"multilang\">Little relevant content.</span><span lang=\"de\" class=\"multilang\">Wenig relevanter Inhalt.</span><span lang=\"fr\" class=\"multilang\">Peu de contenu pertinent.</span>"
+                },
+                {
+                    "score": 5,
+                    "definition": "<span lang=\"en\" class=\"multilang\">**Good**</span><span lang=\"de\" class=\"multilang\">**Gut**</span><span lang=\"fr\" class=\"multilang\">**Bien**</span>\n\n<span lang=\"en\" class=\"multilang\">Relevant content, mostly accurate.</span><span lang=\"de\" class=\"multilang\">Relevanter, meist korrekter Inhalt.</span><span lang=\"fr\" class=\"multilang\">Contenu pertinent, généralement exact.</span>"
+                },
+                {
+                    "score": 10,
+                    "definition": "<span lang=\"en\" class=\"multilang\">**Excellent**</span><span lang=\"de\" class=\"multilang\">**Ausgezeichnet**</span><span lang=\"fr\" class=\"multilang\">**Excellent**</span>\n\n<span lang=\"en\" class=\"multilang\">Accurate, relevant and well chosen.</span><span lang=\"de\" class=\"multilang\">Korrekt, relevant und gut ausgewählt.</span><span lang=\"fr\" class=\"multilang\">Exact, pertinent et bien choisi.</span>"
+                }
+            ]
+        },
+        {
+            "description": "<span lang=\"en\" class=\"multilang\">Delivery</span><span lang=\"de\" class=\"multilang\">Vortrag</span><span lang=\"fr\" class=\"multilang\">Expression orale</span>",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "<span lang=\"en\" class=\"multilang\">**Weak**</span><span lang=\"de\" class=\"multilang\">**Schwach**</span><span lang=\"fr\" class=\"multilang\">**Faible**</span>\n\n<span lang=\"en\" class=\"multilang\">Hard to hear or follow.</span><span lang=\"de\" class=\"multilang\">Schwer zu hören oder zu folgen.</span><span lang=\"fr\" class=\"multilang\">Difficile à entendre ou à suivre.</span>"
+                },
+                {
+                    "score": 5,
+                    "definition": "<span lang=\"en\" class=\"multilang\">**Good**</span><span lang=\"de\" class=\"multilang\">**Gut**</span><span lang=\"fr\" class=\"multilang\">**Bien**</span>\n\n<span lang=\"en\" class=\"multilang\">Clear, with some eye contact.</span><span lang=\"de\" class=\"multilang\">Klar, mit etwas Blickkontakt.</span><span lang=\"fr\" class=\"multilang\">Clair, avec un certain contact visuel.</span>"
+                },
+                {
+                    "score": 10,
+                    "definition": "<span lang=\"en\" class=\"multilang\">**Excellent**</span><span lang=\"de\" class=\"multilang\">**Ausgezeichnet**</span><span lang=\"fr\" class=\"multilang\">**Excellent**</span>\n\n<span lang=\"en\" class=\"multilang\">Clear, confident and engaging.</span><span lang=\"de\" class=\"multilang\">Klar, sicher und fesselnd.</span><span lang=\"fr\" class=\"multilang\">Clair, assuré et captivant.</span>"
+                }
+            ]
+        }
+    ]
+}

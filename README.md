@@ -77,6 +77,7 @@ and points column for each level, with an optional header row. Addresses complai
 `docs/complaints.md`.
 - `classes/local/framework/spreadsheet_reader.php` — reads CSV, or the first sheet with core's PhpSpreadsheet (values only)
 - `classes/local/framework/definition_importer.php` — `from_rows()`
+- `cli/import.php` — the same import from the command line, for scripted set-up of many activities
 
 ### 7. Multi-language text
 Criteria, levels, remarks, accessible names and downloads go through Moodle's text filters,

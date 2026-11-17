@@ -1,0 +1,105 @@
+{
+    "formatversion": 1,
+    "method": "matrix",
+    "name": "Persuasive essay",
+    "description": "<p>Use this form for the persuasive essay. Each criterion has four levels; the remark box is for one specific, actionable comment.</p>",
+    "descriptionformat": 1,
+    "options": {
+        "sortlevelsasc": 1,
+        "lockzeropoints": 1,
+        "alwaysshowdefinition": 1,
+        "showdescriptionteacher": 1,
+        "showdescriptionstudent": 1,
+        "showscoreteacher": 1,
+        "showscorestudent": 1,
+        "enableremarks": 1,
+        "showremarksstudent": 1
+    },
+    "criteria": [
+        {
+            "description": "Thesis",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "**Missing**\n\nNo position is stated, or it can't be found."
+                },
+                {
+                    "score": 2,
+                    "definition": "**Unclear**\n\nA position is stated but is vague or changes during the essay."
+                },
+                {
+                    "score": 4,
+                    "definition": "**Clear**\n\nA clear, arguable position is stated early and kept throughout."
+                },
+                {
+                    "score": 6,
+                    "definition": "**Compelling**\n\nA precise, arguable position that frames the whole essay."
+                }
+            ]
+        },
+        {
+            "description": "Use of evidence",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "**Missing**\n\nClaims have no support."
+                },
+                {
+                    "score": 3,
+                    "definition": "**Limited**\n\nSome support, mostly general or from one source."
+                },
+                {
+                    "score": 6,
+                    "definition": "**Sound**\n\nRelevant evidence from several sources supports most claims."
+                },
+                {
+                    "score": 9,
+                    "definition": "**Thorough**\n\nWell-chosen evidence from several sources supports every claim, and each is explained."
+                }
+            ]
+        },
+        {
+            "description": "Organisation",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "**Disorganised**\n\nNo clear order; paragraphs don't connect."
+                },
+                {
+                    "score": 2,
+                    "definition": "**Loose**\n\nSome order, but transitions are missing or abrupt."
+                },
+                {
+                    "score": 4,
+                    "definition": "**Logical**\n\nParagraphs follow a logical order with clear transitions."
+                },
+                {
+                    "score": 6,
+                    "definition": "**Seamless**\n\nEach paragraph builds on the last, leading the reader to the conclusion."
+                }
+            ]
+        },
+        {
+            "description": "Spelling and grammar",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "**Many errors**\n\nErrors often get in the way of meaning."
+                },
+                {
+                    "score": 1,
+                    "definition": "**Some errors**\n\nErrors are noticeable but meaning is clear."
+                },
+                {
+                    "score": 2,
+                    "definition": "**Few errors**\n\nOnly occasional minor errors."
+                },
+                {
+                    "score": 3,
+                    "definition": "**Polished**\n\nNo noticeable errors."
+                }
+            ]
+        }
+    ],
+    "files": []
+}

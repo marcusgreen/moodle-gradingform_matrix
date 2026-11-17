@@ -1,0 +1,52 @@
+{
+    "formatversion": 1,
+    "criteria": [
+        {
+            "description": "Method",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "Not described."
+                },
+                {
+                    "score": 2,
+                    "definition": "Described, but couldn't be repeated from the description."
+                },
+                {
+                    "score": 4,
+                    "definition": "Described well enough to be repeated."
+                }
+            ]
+        },
+        {
+            "description": "Results",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "Missing or not readable."
+                },
+                {
+                    "score": 2,
+                    "definition": "Shown, with units or labels missing."
+                },
+                {
+                    "score": 4,
+                    "definition": "Clearly shown in tables or graphs with units and labels."
+                }
+            ]
+        },
+        {
+            "description": "Conclusion",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "Missing, or not based on the results."
+                },
+                {
+                    "score": 2,
+                    "definition": "Follows from the results."
+                }
+            ]
+        }
+    ]
+}

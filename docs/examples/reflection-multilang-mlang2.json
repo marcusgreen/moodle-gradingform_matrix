@@ -1,0 +1,42 @@
+{
+    "formatversion": 1,
+    "name": "{mlang en}Weekly reflection{mlang}{mlang de}Wöchentliche Reflexion{mlang}{mlang other}Weekly reflection{mlang}",
+    "description": "{mlang en}Each text ends with an *other* block, shown to readers of any other language.{mlang}{mlang de}Jeder Text endet mit einem *other*-Block für Leser aller anderen Sprachen.{mlang}{mlang other}Each text ends with an *other* block, shown to readers of any other language.{mlang}",
+    "descriptionformat": 4,
+    "criteria": [
+        {
+            "description": "{mlang en}Depth of reflection{mlang}{mlang de}Tiefe der Reflexion{mlang}{mlang other}Depth of reflection{mlang}",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "{mlang en}**Descriptive**\n\nSays what happened, with no reflection.{mlang}{mlang de}**Beschreibend**\n\nSchildert, was geschah, ohne Reflexion.{mlang}{mlang other}**Descriptive**\n\nSays what happened, with no reflection.{mlang}"
+                },
+                {
+                    "score": 3,
+                    "definition": "{mlang en}**Reflective**\n\nSays what was learned from what happened.{mlang}{mlang de}**Reflektierend**\n\nSagt, was daraus gelernt wurde.{mlang}{mlang other}**Reflective**\n\nSays what was learned from what happened.{mlang}"
+                },
+                {
+                    "score": 6,
+                    "definition": "{mlang en}**Critical**\n\nQuestions assumptions and plans what to do differently.{mlang}{mlang de}**Kritisch**\n\nHinterfragt Annahmen und plant, was anders zu machen ist.{mlang}{mlang other}**Critical**\n\nQuestions assumptions and plans what to do differently.{mlang}"
+                }
+            ]
+        },
+        {
+            "description": "{mlang en}Links to the course{mlang}{mlang de}Bezug zum Kurs{mlang}{mlang other}Links to the course{mlang}",
+            "levels": [
+                {
+                    "score": 0,
+                    "definition": "{mlang en}No links to course ideas.{mlang}{mlang de}Kein Bezug zu Kursinhalten.{mlang}{mlang other}No links to course ideas.{mlang}"
+                },
+                {
+                    "score": 2,
+                    "definition": "{mlang en}Mentions course ideas.{mlang}{mlang de}Erwähnt Kursinhalte.{mlang}{mlang other}Mentions course ideas.{mlang}"
+                },
+                {
+                    "score": 4,
+                    "definition": "{mlang en}Uses course ideas to explain the experience.{mlang}{mlang de}Erklärt die Erfahrung mit Kursinhalten.{mlang}{mlang other}Uses course ideas to explain the experience.{mlang}"
+                }
+            ]
+        }
+    ]
+}

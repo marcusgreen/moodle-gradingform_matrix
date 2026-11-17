@@ -133,6 +133,10 @@ The editing page has **Export** and **Import** buttons. Rubric has neither.
 Rubric's only way to reuse a form is the template system, and that works only within one
 site. Export and import also work between sites.
 
+To try import, use the example files in `docs/examples`: complete and minimal exports, decimal
+scores, two forms in several languages, and a spreadsheet. Its `README.md` describes each one
+and the JSON format.
+
 **Import from a spreadsheet.** Import also accepts a CSV file, an Excel workbook (.xlsx) or an
 OpenDocument spreadsheet (.ods), so you can write the criteria in a spreadsheet and bring them
 in. Lay it out like this:
@@ -283,3 +287,14 @@ settings** link there.
 - **Stack the grading form to fit narrow spaces** is on by default. Turn it off to keep the grid
   everywhere, for example the assignment grader's side panel, scrolling sideways when it doesn't
   fit. The form still rearranges when a teacher pops it out.
+- **Importing from the command line.** To set up grading forms for many activities, import a
+  JSON export or a spreadsheet with `cli/import.php`. It follows the same rules as the Import
+  button: the form is replaced, saved as a draft, and refused once it has been used for
+  grading. Run it with `--help` for the options. For example, from Moodle's `public` folder:
+
+  ```
+  php grade/grading/form/matrix/cli/import.php --cmid=267 --file=/tmp/essay.xlsx --activate --ready
+  ```
+
+  `--activate` makes Matrix the activity's grading method, `--ready` makes the form ready for
+  grading at once, and `--dry-run` checks the file without saving anything.
