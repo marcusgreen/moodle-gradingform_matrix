@@ -69,6 +69,14 @@ Matrix rearranges itself to fit, when grading, reviewing, viewing and previewing
   sideways.
 - **Many levels:** a criterion's levels are listed one above another once each would be
   narrower than about 120 pixels, so a criterion with 8 levels switches sooner than one with 3.
+  With three levels, the form keeps them side by side even when the review panel is collapsed
+  in the assignment grader, where Moodle limits the grade panel to about 800 pixels.
+
+Levels listed one above another are separated by a clear line, so you can see where one ends
+and the next begins.
+
+If you set a larger text size in your browser's settings, the form rearranges sooner, so
+longer words still fit. Zooming the page has the same effect.
 
 The editor keeps its grid; it's meant for a full-width page.
 
@@ -168,6 +176,8 @@ Things to know:
 
 - The material you select is sent to the site's AI provider. AI can make mistakes, so check
   the form before you use it.
+- Material written in several languages (see *Text in several languages*) is sent in your
+  language only, the same text you see on the course page.
 - Like import, applying a proposal isn't possible once the form has been used for grading.
 - The first time you use AI on the site, you're asked to accept its AI policy.
 - If the button is missing, the assistant is turned off for the site, or you don't have
@@ -231,8 +241,19 @@ the name of a downloaded file.
 
 - The editor shows every language, so you can edit them all. The formatted preview below each
   box shows yours.
-- Remarks keep the line breaks you type. They are shown as typed, so HTML in them shows as text. Filters still run on them: the
-  `{mlang}` syntax works in a remark, but the `<span>` syntax does not.
+- Remarks keep the line breaks you type. They are shown as typed, so HTML in them shows as
+  text. Filters still run on them: the `{mlang}` syntax works in a remark, but the `<span>`
+  syntax does not.
+- With the `{mlang}` syntax, someone whose language has no block sees nothing: an empty
+  criterion or level. End each text with an `{mlang other}…{mlang}` block, which is shown to
+  everyone else:
+  `{mlang en}Spelling{mlang}{mlang de}Rechtschreibung{mlang}{mlang other}Spelling{mlang}`.
+  The `<span>` syntax doesn't have this problem: it falls back to the first language.
+- The name of a downloaded file follows your language only when the filter is set to apply to
+  **content and headings**. Otherwise every language ends up in the file name.
+- `{mlang}` blocks can hold several paragraphs, a list or a bold level name with a sentence
+  below it. A `<span>` can't cross a blank line, so with that syntax, give each paragraph its
+  own set of spans.
 - An exported form keeps every language, so importing it elsewhere loses none.
 - Markdown can show an image from a web address (`![description](https://…)`), but you can't
   upload images into a criterion or level.
