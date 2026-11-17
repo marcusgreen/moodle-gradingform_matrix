@@ -1,10 +1,12 @@
 # Multi-language filter support
 
-Status: changes 1–4 built on branch `feature/multilang-filter` (tests pass, not yet committed).
+Status: changes 1–4 built and committed on branch `feature/multilang-filter` (b02029c).
 Change 5 and the API checks come from the MDL-77404 research below and are not built yet.
-Change 6 (third-party `filter_multilang2`) is planned and not built.
+Change 6 (third-party `filter_multilang2`) is planned and not built. The filter is installed on
+mdl52 (2.0.5.5, on for content and headings, with en, de and fr language packs), with a demo
+assignment in course 8 (cmid 267).
 Change 7 (multilang text from the AI assistant) is an assessment with a proposed design. Item 4
-(filter course material) is built, not yet committed; the other items are not built.
+(filter course material) is built and committed (b02029c); the other items are not built.
 
 ## Context
 
@@ -361,7 +363,7 @@ escapes or uses server-formatted HTML:
 
 ## Verification
 
-With `filter_multilang2` installed on a dev site (it is not on mdl52 yet): switch between a language that has a block, one that only `other` covers, and one
+With `filter_multilang2` installed on a dev site (on mdl52, use the demo assignment, cmid 267): switch between a language that has a block, one that only `other` covers, and one
 with no block, and check the page, the grading panel, the student view, the screen reader names and
 the download.
 
