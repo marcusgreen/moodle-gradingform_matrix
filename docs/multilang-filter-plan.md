@@ -1,7 +1,8 @@
 # Multi-language filter support
 
 Status: changes 1–4 built and committed on branch `feature/multilang-filter` (b02029c).
-Change 5 and the API checks come from the MDL-77404 research below and are not built yet.
+Change 5 (store the format) is built on the same branch (version 2026111800). The API checks come
+from the MDL-77404 research below and are not built yet.
 Change 6 (third-party `filter_multilang2`) is planned and not built. The filter is installed on
 mdl52 (2.0.5.5, on for content and headings, with en, de and fr language packs), with a demo
 assignment in course 8 (cmid 267).
@@ -157,6 +158,15 @@ but Markdown such as `**bold**` shows literally and the page and the panel disag
 - `version.php`: bump so sites pick up the changed `criterion.mustache` template. No DB change.
 
 ### 5. Store the format the text is written in (from MDL-77404 / MDL-31235)
+
+**Built (2026-11-18).** `criteria_repository::save()` stores `FORMAT_MARKDOWN` unless the
+caller gives a format; `gradingform_matrix_renderer::text_format()` picks the stored format or
+Markdown, used by `criterion_context()`, `level_context()` and the results download
+(`results_exporter` passes each text's format to the `$totext` closure); upgrade step
+2026111800 sets existing rows to Markdown. The grading panel (`fetch.php`) needed no change.
+Tests: `tests/renderer_test.php` (stored format, default, repository save); the grading panel
+tests now compare against formatted text. Not done: the restore-test check for rubric-era
+`FORMAT_MOODLE` backups, and a test of the upgrade step itself.
 
 - `classes/local/framework/criteria_repository.php`: save `descriptionformat` and
   `definitionformat` as `FORMAT_MARKDOWN` in place of `FORMAT_MOODLE`.

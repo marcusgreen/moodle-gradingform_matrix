@@ -102,4 +102,51 @@ final class renderer_test extends \advanced_testcase {
 
         $this->assertMatchesRegularExpression('~<td class="remark"[^>]*>Nice <img~', $html);
     }
+
+    public function test_text_without_a_stored_format_is_markdown(): void {
+        $renderer = $this->renderer_with_filter('multilang', TEXTFILTER_OFF);
+        $options = \gradingform_matrix_controller::get_default_options();
+        $level = ['id' => 11, 'definition' => '**Clear**', 'score' => 2, 'checked' => false, 'index' => 1];
+        $criterion = ['id' => 1, 'description' => '**Spelling**', 'sortorder' => 1, 'class' => ''];
+
+        $levelhtml = $renderer->level_template(display_mode::VIEW, $options, 'advancedgrading', 1, $level);
+        $html = $renderer->criterion_template(display_mode::VIEW, $options, 'advancedgrading', $criterion, $levelhtml, []);
+
+        $this->assertStringContainsString('<strong>Spelling</strong>', $html);
+        $this->assertStringContainsString('<strong>Clear</strong>', $html);
+    }
+
+    public function test_text_is_formatted_with_its_stored_format(): void {
+        $renderer = $this->renderer_with_filter('multilang', TEXTFILTER_OFF);
+        $options = \gradingform_matrix_controller::get_default_options();
+        $level = ['id' => 11, 'definition' => '**Clear**', 'definitionformat' => FORMAT_PLAIN, 'score' => 2,
+            'checked' => false, 'index' => 1];
+        $criterion = ['id' => 1, 'description' => '**Spelling**', 'descriptionformat' => FORMAT_PLAIN, 'sortorder' => 1,
+            'class' => ''];
+
+        $levelhtml = $renderer->level_template(display_mode::VIEW, $options, 'advancedgrading', 1, $level);
+        $html = $renderer->criterion_template(display_mode::VIEW, $options, 'advancedgrading', $criterion, $levelhtml, []);
+
+        $this->assertStringContainsString('**Spelling**', $html);
+        $this->assertStringContainsString('**Clear**', $html);
+        $this->assertStringNotContainsString('<strong>', $html);
+    }
+
+    public function test_new_criteria_and_levels_are_stored_as_markdown(): void {
+        global $DB;
+        $repository = new \gradingform_matrix\local\framework\criteria_repository(
+            'gradingform_matrix_criteria',
+            'gradingform_matrix_levels'
+        );
+        $criteria = ['NEWID1' => ['sortorder' => 1, 'description' => '**Spelling**', 'levels' => [
+            'NEWID1' => ['score' => 1, 'definition' => 'Few errors'],
+        ]]];
+
+        $repository->save(42, $criteria, []);
+
+        $criterion = $DB->get_record('gradingform_matrix_criteria', ['definitionid' => 42], '*', MUST_EXIST);
+        $this->assertEquals(FORMAT_MARKDOWN, $criterion->descriptionformat);
+        $level = $DB->get_record('gradingform_matrix_levels', ['criterionid' => $criterion->id], '*', MUST_EXIST);
+        $this->assertEquals(FORMAT_MARKDOWN, $level->definitionformat);
+    }
 }

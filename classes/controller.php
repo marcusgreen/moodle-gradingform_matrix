@@ -276,7 +276,8 @@ class gradingform_matrix_controller extends gradingform_controller {
     public function results_exporter(): results_exporter {
         global $PAGE;
         $renderer = $PAGE->get_renderer('gradingform_matrix');
-        $totext = fn(string $text, int $format = FORMAT_MARKDOWN): string => $renderer->plain_text($text, $format);
+        $totext = fn(string $text, $format = null): string =>
+            $renderer->plain_text($text, \gradingform_matrix_renderer::text_format($format));
         return new results_exporter(
             $this->get_definition()->matrix_criteria,
             $this->get_options(),

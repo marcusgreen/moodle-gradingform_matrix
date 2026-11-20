@@ -84,10 +84,9 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
      * @return array
      */
     protected function criterion_context($mode, $options, $elementname, $criterion, $levelsstr, $value): array {
-        // TODO MDL-31235 description format, remark format.
-        // Until per-field formats are stored, criterion descriptions and level definitions are
-        // rendered as Markdown in display modes. Edit textareas and round-trip hidden inputs keep
-        // the raw text, and aria-labels stay plain text.
+        // Criterion descriptions are formatted with their stored format, Markdown when there is
+        // none (templates, submitted forms, AI proposals). Edit textareas and round-trip hidden
+        // inputs keep the raw text, and aria-labels stay plain text.
         if ($criterion === null || !is_array($criterion) || !array_key_exists('id', $criterion)) {
             $criterion = [
                 'id' => '{CRITERION-id}',
@@ -103,6 +102,7 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
                 }
             }
         }
+        $format = self::text_format($criterion['descriptionformat'] ?? null);
         $mode = display_mode::of($mode);
         $editing = $mode->is_editing();
         $prefix = "{$elementname}-criteria-{$criterion['id']}";
@@ -140,10 +140,10 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
                 $context['hiddeninputs'][] = ['name' => "{$field}[description]", 'hasvalue' => true,
                     'value' => $criterion['description']];
             }
-            $description['html'] = format_text($criterion['description'], FORMAT_MARKDOWN, ['context' => $this->page->context]);
+            $description['html'] = format_text($criterion['description'], $format, ['context' => $this->page->context]);
         }
         if (!$editing) {
-            $plaindescription = $this->plain_text($criterion['description']);
+            $plaindescription = $this->plain_text($criterion['description'], $format);
             $description['focusable'] = true;
             $description['arialabel'] = get_string('criterion', 'gradingform_matrix', $plaindescription);
             // A stable hook for scripts and tests, independent of how the description is formatted.
@@ -179,7 +179,8 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
 
         if ($mode->shows_remarks($options)) {
             $currentremark = $value['remark'] ?? '';
-            $remarkinfo = (object)['description' => $this->plain_text($criterion['description']), 'remark' => $currentremark];
+            $remarkinfo = (object)['description' => $this->plain_text($criterion['description'], $format),
+                'remark' => $currentremark];
             if ($mode === display_mode::EVAL) {
                 $context['remark'] = ['textarea' => ['name' => "{$field}[remark]", 'id' => "{$prefix}-remark",
                     'arialabel' => get_string('criterionremark', 'gradingform_matrix', $remarkinfo), 'text' => $currentremark]];
@@ -238,7 +239,7 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
      * @return array
      */
     protected function level_context($mode, $options, $elementname, $criterionid, $level): array {
-        // TODO MDL-31235 definition format.
+        // Level definitions are formatted like criterion descriptions, see criterion_context().
         if (!isset($level['id'])) {
             $level = [
                 'id' => '{LEVEL-id}',
@@ -255,6 +256,7 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
                 }
             }
         }
+        $format = self::text_format($level['definitionformat'] ?? null);
         $mode = display_mode::of($mode);
         $levelindex = isset($level['index']) ? $level['index'] : '{LEVEL-index}';
         $prefix = "{$elementname}-criteria-{$criterionid}-levels-{$level['id']}";
@@ -289,7 +291,7 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
                 $context['hiddeninputs'][] = ['name' => "{$field}[definition]", 'value' => $level['definition']];
                 $context['hiddeninputs'][] = ['name' => "{$field}[score]", 'value' => $level['score']];
             }
-            $definition['html'] = format_text($level['definition'], FORMAT_MARKDOWN, ['context' => $this->page->context]);
+            $definition['html'] = format_text($level['definition'], $format, ['context' => $this->page->context]);
             $score['value'] = $level['score'];
         }
         if ($mode === display_mode::EVAL) {
@@ -308,7 +310,7 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
             // A stable hook for scripts and tests, present even when the score is not shown.
             $context['datascore'] = ['value' => $level['score']];
             $context['focusable'] = true;
-            $levelinfo = (object)['definition' => $this->plain_text($level['definition']), 'score' => $level['score']];
+            $levelinfo = (object)['definition' => $this->plain_text($level['definition'], $format), 'score' => $level['score']];
             $context['arialabel'] = get_string('level', 'gradingform_matrix', $levelinfo);
             if ($mode->is_selectable()) {
                 // Levels the viewer picks, or sees picked, are radio buttons.
@@ -670,6 +672,19 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
      */
     public function plain_text(string $text, int $format = FORMAT_MARKDOWN): string {
         return $this->html_to_plain(format_text($text, $format, ['context' => $this->page->context]));
+    }
+
+    /**
+     * Returns the stored format of a criterion description or level definition.
+     *
+     * Text without a stored format (templates, submitted forms, AI proposals, imports) is Markdown,
+     * the format the editor writes in.
+     *
+     * @param mixed $format the stored format, or null
+     * @return int
+     */
+    public static function text_format($format): int {
+        return ($format === null || $format === '') ? (int)FORMAT_MARKDOWN : (int)$format;
     }
 
     /**

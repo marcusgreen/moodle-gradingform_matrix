@@ -39,7 +39,8 @@ class results_exporter {
      * @param array $options definition options; 'enableremarks' adds remark columns
      * @param grade_calculator $calculator
      * @param filling_repository $fillings
-     * @param \Closure $totext turns text into plain text: fn(string $text, int $format = the method's format): string
+     * @param \Closure $totext turns text into plain text: fn(string $text, ?int $format): string, null meaning the
+     *     method's default format
      * @param string $component component of the lang strings used for the column names
      */
     public function __construct(
@@ -77,7 +78,7 @@ class results_exporter {
         $columns['timemodified'] = get_string('resultstimemodified', $this->component);
         $columns['status'] = get_string('resultsstatus', $this->component);
         foreach ($this->criteria as $id => $criterion) {
-            $name = ($this->totext)($criterion['description'] ?? '');
+            $name = ($this->totext)($criterion['description'] ?? '', $criterion['descriptionformat'] ?? null);
             $columns["c{$id}level"] = get_string('resultslevel', $this->component, $name);
             $columns["c{$id}points"] = get_string('resultspoints', $this->component, $name);
             if (!empty($this->options['enableremarks'])) {
@@ -161,7 +162,7 @@ class results_exporter {
         foreach ($this->criteria as $id => $criterion) {
             $filling = $fillings[$id] ?? [];
             $level = $criterion['levels'][$filling['levelid'] ?? 0] ?? null;
-            $cells["c{$id}level"] = $level ? ($this->totext)($level['definition'] ?? '') : '';
+            $cells["c{$id}level"] = $level ? ($this->totext)($level['definition'] ?? '', $level['definitionformat'] ?? null) : '';
             $cells["c{$id}points"] = $level ? (float)$level['score'] : '';
             if (!empty($this->options['enableremarks'])) {
                 $format = (int)($filling['remarkformat'] ?? FORMAT_MOODLE);

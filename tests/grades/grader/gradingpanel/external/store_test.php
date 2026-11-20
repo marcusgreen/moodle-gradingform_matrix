@@ -175,7 +175,8 @@ final class store_test extends advanced_testcase {
             $sourcecriterion = $definition->matrix_criteria[$criterionid];
 
             $this->assertArrayHasKey('description', $criterion);
-            $this->assertEquals($sourcecriterion['description'], $criterion['description']);
+            $expected = format_text($sourcecriterion['description'], $sourcecriterion['descriptionformat']);
+            $this->assertEquals($expected, $criterion['description']);
 
             $this->assertArrayHasKey('remark', $criterion);
 
@@ -195,7 +196,8 @@ final class store_test extends advanced_testcase {
                 $this->assertArrayHasKey('checked', $level);
 
                 $this->assertArrayHasKey('definition', $level);
-                $this->assertEquals($sourcelevel['definition'], $level['definition']);
+                $expected = format_text($sourcelevel['definition'], $sourcelevel['definitionformat']);
+                $this->assertEquals($expected, $level['definition']);
 
                 $this->assertArrayHasKey('score', $level);
                 $this->assertEquals($sourcelevel['score'], $level['score']);

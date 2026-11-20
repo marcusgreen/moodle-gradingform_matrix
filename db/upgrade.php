@@ -29,6 +29,8 @@
  * @return bool true
  */
 function xmldb_gradingform_matrix_upgrade($oldversion) {
+    global $DB;
+
     // Automatically generated Moodle v4.4.0 release upgrade line.
     // Put any upgrade step following this.
 
@@ -40,6 +42,13 @@ function xmldb_gradingform_matrix_upgrade($oldversion) {
 
     // Automatically generated Moodle v5.1.0 release upgrade line.
     // Put any upgrade step following this.
+
+    if ($oldversion < 2026111800) {
+        // Criteria and levels are written in Markdown but were stored as Moodle format.
+        $DB->set_field('gradingform_matrix_criteria', 'descriptionformat', FORMAT_MARKDOWN);
+        $DB->set_field('gradingform_matrix_levels', 'definitionformat', FORMAT_MARKDOWN);
+        upgrade_plugin_savepoint(true, 2026111800, 'gradingform', 'matrix');
+    }
 
     return true;
 }

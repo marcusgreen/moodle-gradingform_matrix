@@ -106,7 +106,8 @@ class criteria_repository {
     /**
      * Writes submitted criteria and levels: inserts new ones, updates changed fields, deletes removed ones.
      *
-     * Call inside a transaction. Level scores must already be normalised to numbers.
+     * Call inside a transaction. Level scores must already be normalised to numbers. New criteria
+     * and levels without a format are stored as Markdown, the format the editor writes in.
      *
      * @param int $definitionid
      * @param array $newcriteria submitted criteria keyed by id or NEWIDn
@@ -119,9 +120,8 @@ class criteria_repository {
         foreach ($newcriteria as $id => $criterion) {
             $levels = $criterion['levels'] ?? [];
             if (definition_diff::is_new_id($id)) {
-                // TODO MDL-31235 format is not supported yet.
                 $data = array_intersect_key($criterion, array_flip($this->criterionfields))
-                    + ['definitionid' => $definitionid, 'descriptionformat' => FORMAT_MOODLE];
+                    + ['definitionid' => $definitionid, 'descriptionformat' => FORMAT_MARKDOWN];
                 $id = $DB->insert_record($this->criteriatable, $data);
             } else {
                 $stored = $currentcriteria[$id] ?? ['levels' => []];
@@ -136,9 +136,8 @@ class criteria_repository {
             }
             foreach ($levels as $levelid => $level) {
                 if (definition_diff::is_new_id($levelid)) {
-                    // TODO MDL-31235 format is not supported yet.
                     $data = array_intersect_key($level, array_flip($this->levelfields))
-                        + ['criterionid' => $id, 'definitionformat' => FORMAT_MOODLE];
+                        + ['criterionid' => $id, 'definitionformat' => FORMAT_MARKDOWN];
                     $DB->insert_record($this->levelstable, $data);
                 } else {
                     $stored = $currentcriteria[$id]['levels'][$levelid] ?? [];
