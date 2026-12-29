@@ -105,7 +105,7 @@ class definition_exporter {
     }
 
     /**
-     * Drops ids and formats and orders levels by ascending score.
+     * Drops ids and formats and orders levels by ascending score, then by id.
      *
      * @param array $criteria criteria keyed by id, each with 'levels' keyed by id
      * @return array list of ['description' => string, 'levels' => list of ['score' => float, 'definition' => string]]
@@ -114,7 +114,10 @@ class definition_exporter {
         $list = [];
         foreach ($criteria as $criterion) {
             $levels = [];
-            foreach ($criterion['levels'] ?? [] as $level) {
+            $stored = $criterion['levels'] ?? [];
+            // Levels may arrive in descending order; the sort below keeps the order of equal scores.
+            ksort($stored);
+            foreach ($stored as $level) {
                 $levels[] = ['score' => (float)$level['score'], 'definition' => (string)$level['definition']];
             }
             usort($levels, fn($a, $b) => $a['score'] <=> $b['score']);

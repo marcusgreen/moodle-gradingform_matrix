@@ -32,6 +32,7 @@ import {get_strings as getStrings} from 'core/str';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {SELECTORS, IDS} from 'gradingform_matrix/local/selectors';
+import {formatScore, parseScore} from 'gradingform_matrix/local/score';
 import {renderTexts} from 'gradingform_matrix/repository';
 
 /**
@@ -73,7 +74,7 @@ class MatrixEditor {
      * @param {String} name The form element name (and id prefix).
      * @param {String} criterionTemplate HTML template for a criterion row.
      * @param {String} levelTemplate HTML template for a level cell.
-     * @param {Object} strings Resolved language strings (criterionempty, levelempty).
+     * @param {Object} strings Resolved language strings (criterionempty, levelempty, decsep).
      */
     constructor(name, criterionTemplate, levelTemplate, strings) {
         this.name = name;
@@ -376,7 +377,8 @@ class MatrixEditor {
     /**
      * Add a new criterion, copying the level count and scores from the last criterion.
      *
-     * New criteria have at least three levels; missing ones score one more than the level before.
+     * New criteria have at least three levels; missing ones score one more than the level before, where a
+     * score that is blank or not a number counts as 0.
      *
      * @param {Number} newid
      * @param {Number} newlevid
@@ -388,13 +390,16 @@ class MatrixEditor {
         const scores = last ? [...last.querySelectorAll(SELECTORS.LEVEL)].map(
             (level) => level.querySelector(SELECTORS.SCORE_INPUT).value) : [0];
         while (scores.length < 3) {
-            scores.push(parseFloat(scores[scores.length - 1]) + 1);
+            const previous = parseScore(String(scores[scores.length - 1]), this.strings.decsep) ?? 0;
+            scores.push(formatScore(previous + 1, this.strings.decsep));
         }
         this.insertCriterion(newid, newlevid, '', scores.map((score) => ({score, definition: ''})), elementsStr);
     }
 
     /**
-     * Add a new level to an existing criterion.
+     * Add a new level to an existing criterion, scoring one more than its highest score.
+     *
+     * Scores that are blank or not a number are left out.
      *
      * @param {String} criterionid
      * @param {Number} newlevid
@@ -405,9 +410,13 @@ class MatrixEditor {
         const existing = parent.querySelectorAll(SELECTORS.LEVEL);
         let newscore = 0;
         existing.forEach((node) => {
-            newscore = Math.max(newscore, parseFloat(node.querySelector(SELECTORS.SCORE_INPUT).value) + 1);
+            const score = parseScore(node.querySelector(SELECTORS.SCORE_INPUT).value, this.strings.decsep);
+            if (score !== null) {
+                newscore = Math.max(newscore, score + 1);
+            }
         });
-        parent.insertAdjacentHTML('beforeend', this.levelHtml(criterionid, newlevid, existing.length + 1, newscore, ''));
+        parent.insertAdjacentHTML('beforeend', this.levelHtml(criterionid, newlevid, existing.length + 1,
+            formatScore(newscore, this.strings.decsep), ''));
 
         this.disableAllEditors();
         this.assignClasses(elementsStr);
@@ -589,8 +598,9 @@ export const init = (name) => {
     return getStrings([
         {key: 'criterionempty', component: 'gradingform_matrix'},
         {key: 'levelempty', component: 'gradingform_matrix'},
-    ]).then(([criterionempty, levelempty]) => {
-        new MatrixEditor(name, criterionTemplate, levelTemplate, {criterionempty, levelempty});
+        {key: 'decsep', component: 'langconfig'},
+    ]).then(([criterionempty, levelempty, decsep]) => {
+        new MatrixEditor(name, criterionTemplate, levelTemplate, {criterionempty, levelempty, decsep});
         return;
     }).catch(Notification.exception);
 };

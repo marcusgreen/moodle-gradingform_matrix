@@ -57,6 +57,25 @@ final class matrixeditor_test extends \advanced_testcase {
         $this->assertFalse($element->non_js_button_pressed(['criteria' => ['NEWID1' => self::criterion([0, 1])]]));
     }
 
+    /**
+     * Adding a criterion or level without JavaScript copes with scores that are blank or not numbers.
+     */
+    public function test_adding_without_javascript_with_invalid_scores(): void {
+        $element = new MoodleQuickForm_matrixeditor('matrix');
+        $criterion = self::criterion(['2', '']);
+        $criterion['levels']['addlevel'] = 'Add level';
+        $submitted = ['matrix' => ['criteria' => ['NEWID1' => $criterion]]];
+        $result = $element->exportValue($submitted);
+
+        $this->assertEquals(['2', '', 3], array_column($result['criteria']['NEWID1']['levels'], 'score'));
+
+        // The missing third level scores one more than the blank one, which counts as 0.
+        $element = new MoodleQuickForm_matrixeditor('matrix');
+        $submitted = ['matrix' => ['criteria' => ['NEWID1' => self::criterion(['2', '']), 'addcriterion' => 'Add']]];
+        $result = $element->exportValue($submitted);
+        $this->assertEquals(['2', '', 1], array_column($result['criteria']['NEWID2']['levels'], 'score'));
+    }
+
     public function test_validate_valid_definition(): void {
         $element = new MoodleQuickForm_matrixeditor('matrix');
         $this->assertFalse($element->validate(['criteria' => ['NEWID1' => self::criterion([0, 2])]]));

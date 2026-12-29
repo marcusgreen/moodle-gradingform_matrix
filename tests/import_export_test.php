@@ -223,6 +223,55 @@ final class import_export_test extends \advanced_testcase {
         $this->assertTrue($controller->can_import());
     }
 
+    public function test_import_as_ready(): void {
+        $controller = $this->empty_controller();
+        $data = $controller->definition_importer()->from_rows([['Only', 'Low', 0, 'High', 1.5]]);
+
+        $this->assertSame([], $controller->import_ready_errors($data));
+        $controller->import_definition($data, 'Form', null, true);
+        $this->assertEquals(gradingform_controller::DEFINITION_STATUS_READY, $controller->get_definition(true)->status);
+    }
+
+    /**
+     * A form the editor would not make ready can be imported as a draft only, and a refusal changes nothing.
+     */
+    public function test_import_as_ready_refuses_an_invalid_form(): void {
+        $controller = $this->create_matrix();
+        $data = $controller->definition_importer()->from_rows([['Only', 'Low', 0], ['', 'Low', 0, 'High', 0]]);
+        $errors = [
+            get_string('err_mintwolevels', 'gradingform_matrix'),
+            get_string('err_nodescription', 'gradingform_matrix'),
+            get_string('err_totalscore', 'gradingform_matrix'),
+        ];
+
+        $this->assertEqualsCanonicalizing($errors, array_intersect($errors, $controller->import_ready_errors($data)));
+        try {
+            $controller->import_definition($data, 'Form', null, true);
+            $this->fail('Expected moodle_exception');
+        } catch (moodle_exception $e) {
+            $this->assertSame('importerrornotready', $e->errorcode);
+        }
+        $this->assertSame(self::CRITERIA, $this->criteria_of($controller));
+
+        $controller->import_definition($data, 'Form');
+        $this->assertEquals(gradingform_controller::DEFINITION_STATUS_DRAFT, $controller->get_definition(true)->status);
+    }
+
+    /**
+     * Levels with equal scores keep their order when the form shows levels in descending order.
+     */
+    public function test_export_keeps_order_of_equal_scores(): void {
+        $controller = $this->empty_controller();
+        $data = $controller->definition_importer()->from_rows([['Only', 'A', 0, 'B', 1, 'C', 1]]);
+        $data['options'] = ['sortlevelsasc' => 0] + $controller->get_options();
+        $controller->import_definition($data, 'Form');
+
+        $criteria = $controller->get_definition(true)->matrix_criteria;
+        $this->assertSame(['C', 'B', 'A'], array_column(reset($criteria)['levels'], 'definition'));
+        $exported = json_decode($controller->export_definition(), true);
+        $this->assertSame(['A', 'B', 'C'], array_column($exported['criteria'][0]['levels'], 'definition'));
+    }
+
     public function test_csv_into_new_area_keeps_name_and_options(): void {
         $target = $this->empty_controller();
         $path = make_request_directory() . '/My form.csv';

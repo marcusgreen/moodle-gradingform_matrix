@@ -122,6 +122,39 @@ final class content_source_test extends \advanced_testcase {
         $this->assertContains('R&D notes', array_column($source->list(), 'name'));
     }
 
+    public function test_estimate_lengths(): void {
+        global $DB;
+        [$course, , $cms] = $this->create_course();
+        $generator = $this->getDataGenerator();
+        $folder = $generator->create_module('folder', ['course' => $course->id]);
+        get_file_storage()->create_file_from_string(['contextid' => \context_module::instance($folder->cmid)->id,
+            'component' => 'mod_folder', 'filearea' => 'content', 'itemid' => 0, 'filepath' => '/',
+            'filename' => 'a.txt'], '12345');
+        $emptybook = $generator->create_module('book', ['course' => $course->id]);
+        $lesson = $generator->create_module('lesson', ['course' => $course->id]);
+        $generator->get_plugin_generator('mod_lesson')->create_content($lesson, ['contents_editor' =>
+            ['text' => 'Lesson text', 'format' => FORMAT_HTML, 'itemid' => 0]]);
+
+        $source = new content_source(get_fast_modinfo($course), (int)$cms['assign']->cmid);
+        $cmids = array_column($source->list(), 'cmid');
+        $reads = $DB->perf_get_reads();
+        $lengths = $source->estimate_lengths($cmids);
+        // One query for each of page, label, book, lesson and files, and one for the graded activity.
+        $this->assertLessThanOrEqual(6, $DB->perf_get_reads() - $reads);
+
+        $this->assertEqualsCanonicalizing($cmids, array_keys($lengths));
+        $this->assertSame(strlen('<p>Write <strong>500 words</strong> on climate.</p>'), $lengths[$cms['assign']->cmid]);
+        $this->assertSame(strlen('<p>Use three sources.</p>'), $lengths[$cms['page']->cmid]);
+        $this->assertSame(strlen('<p>Label text</p>'), $lengths[$cms['label']->cmid]);
+        // The hidden chapter does not count.
+        $this->assertSame(strlen('Referencing<p>Use APA.</p>'), $lengths[$cms['book']->cmid]);
+        $this->assertSame(strlen('Test resource notes.txt file'), $lengths[$cms['text']->cmid]);
+        $this->assertSame(5, $lengths[$folder->cmid]);
+        $this->assertSame(0, $lengths[$emptybook->cmid]);
+        $this->assertSame(strlen('Lesson text'), $lengths[$lesson->cmid]);
+        $this->assertSame([], $source->estimate_lengths([]));
+    }
+
     public function test_extract_applies_filters(): void {
         [$course] = $this->create_course();
         filter_set_global_state('multilang', TEXTFILTER_ON);

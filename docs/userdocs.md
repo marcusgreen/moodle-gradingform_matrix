@@ -301,4 +301,4 @@ settings** link there.
   ```
 
   `--activate` makes Matrix the activity's grading method, `--ready` makes the form ready for
-  grading at once, and `--dry-run` checks the file without saving anything.
+  grading at once (a form with errors, such as a criterion with one level, is refused), and `--dry-run` checks the file without saving anything.

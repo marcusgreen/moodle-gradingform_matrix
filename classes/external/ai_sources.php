@@ -52,12 +52,12 @@ class ai_sources extends ai_base {
         [$controller, $context] = self::setup($areaid);
         $backend = self::backend($context);
         $source = self::content_source($context);
-        $modinfo = get_fast_modinfo($context->get_course_context()->instanceid);
 
         $sources = [];
-        foreach ($source->list() as $item) {
-            $item['length'] = \core_text::strlen($source->extract($modinfo->get_cm($item['cmid'])));
-            $sources[] = $item;
+        $list = $source->list();
+        $lengths = $source->estimate_lengths(array_column($list, 'cmid'));
+        foreach ($list as $item) {
+            $sources[] = $item + ['length' => $lengths[$item['cmid']]];
         }
         return [
             'available' => $backend->is_available(),
@@ -86,7 +86,7 @@ class ai_sources extends ai_base {
                 'type' => new external_value(PARAM_TEXT, 'Module type, as shown to users'),
                 'section' => new external_value(PARAM_TEXT, 'Section name'),
                 'graded' => new external_value(PARAM_BOOL, 'Whether this is the activity being graded'),
-                'length' => new external_value(PARAM_INT, 'Length of its text, in characters'),
+                'length' => new external_value(PARAM_INT, 'Approximate length of its text, in characters'),
             ])),
         ]);
     }

@@ -208,7 +208,8 @@ class MoodleQuickForm_matrixeditor extends HTML_QuickForm_input {
                 }
                 // Add more levels so there are at least 3 in the new criterion. Increment by 1 the score for each next one.
                 for ($i = $i; $i < 3; $i++) {
-                    $criterion['levels']['NEWID' . $i]['score'] = $criterion['levels']['NEWID' . ($i - 1)]['score'] + 1;
+                    $previous = unformat_float($criterion['levels']['NEWID' . ($i - 1)]['score']);
+                    $criterion['levels']['NEWID' . $i]['score'] = (float)$previous + 1;
                 }
                 // Set other necessary fields (definition) for the levels in the new criterion.
                 foreach (array_keys($criterion['levels']) as $i) {
@@ -226,8 +227,9 @@ class MoodleQuickForm_matrixeditor extends HTML_QuickForm_input {
                             'score' => 0,
                         ];
                         foreach ($criterion['levels'] as $lastlevel) {
-                            if (isset($lastlevel['score'])) {
-                                $level['score'] = max($level['score'], ceil(unformat_float($lastlevel['score'])) + 1);
+                            $lastscore = unformat_float($lastlevel['score'] ?? '', true);
+                            if (is_float($lastscore)) {
+                                $level['score'] = max($level['score'], ceil($lastscore) + 1);
                             }
                         }
                         $this->nonjsbuttonpressed = true;

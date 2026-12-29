@@ -94,6 +94,10 @@ const moveSelection = (event) => {
 };
 
 const handleEvent = (root) => (event) => {
+    // Links and media in a level's text keep their own behaviour, and do not select the level.
+    if (event.target.closest(SELECTORS.INTERACTIVE)?.closest(SELECTORS.LEVEL)) {
+        return;
+    }
     if (event.type === 'keydown' && moveSelection(event)) {
         return;
     }

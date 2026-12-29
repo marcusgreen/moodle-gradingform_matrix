@@ -34,6 +34,7 @@ export const SELECTORS = {
     RADIO_INPUT: 'input[type=radio]',
     RADIOGROUP: '[role="radiogroup"]',
     RADIO_LEVEL: '.level[role="radio"]',
+    INTERACTIVE: 'a[href], button, summary, audio, video',
 };
 
 export const IDS = {

@@ -114,7 +114,19 @@ class definition_transfer {
     }
 
     /**
-     * Replaces the definition with imported data and saves it as a draft.
+     * What stops imported data from being made ready for grading: the same checks as saving in the editor.
+     *
+     * @param array $data result of {@see definition_importer::from_json()}
+     * @return string[] error messages, empty when the form can be made ready
+     */
+    public function ready_errors(array $data): array {
+        $options = $data['options'] ?? $this->controller->get_options();
+        $result = (new definition_validator())->validate($data['criteria'], $options);
+        return array_map(fn($error) => get_string($error, $this->component), $result['errors']);
+    }
+
+    /**
+     * Replaces the definition with imported data and saves it as a draft, or as ready for grading.
      *
      * Values missing from the import (name, description, options) are kept from the current definition.
      * Not allowed once the form has been used for grading, see {@see can_import()}.
@@ -122,11 +134,15 @@ class definition_transfer {
      * @param array $data result of {@see definition_importer::from_json()}
      * @param string $fallbackname name to use when neither the import nor the current definition has one
      * @param int|null $usermodified optional userid of the author of the definition, defaults to the current user
-     * @throws moodle_exception if the form has been used for grading
+     * @param bool $ready make the form ready for grading instead of a draft
+     * @throws moodle_exception if the form has been used for grading, or is to be made ready but is not valid
      */
-    public function import(array $data, string $fallbackname, $usermodified = null): void {
+    public function import(array $data, string $fallbackname, $usermodified = null, bool $ready = false): void {
         if (!$this->can_import()) {
             throw new moodle_exception('importerrorused', $this->component);
+        }
+        if ($ready && ($errors = $this->ready_errors($data))) {
+            throw new moodle_exception('importerrornotready', $this->component, '', implode('; ', $errors));
         }
         $current = $this->controller->get_definition();
 
@@ -153,7 +169,9 @@ class definition_transfer {
                 'format' => $current ? (int)$current->descriptionformat : FORMAT_HTML,
             ];
         }
-        $new->status = gradingform_controller::DEFINITION_STATUS_DRAFT;
+        $new->status = $ready
+            ? gradingform_controller::DEFINITION_STATUS_READY
+            : gradingform_controller::DEFINITION_STATUS_DRAFT;
         $criteria = [];
         $newlevid = 1;
         foreach (array_values($data['criteria']) as $index => $criterion) {

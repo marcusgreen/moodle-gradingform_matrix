@@ -17,7 +17,8 @@
 /**
  * Imports a grading form from a JSON export or a spreadsheet into a grading area, as import.php does.
  *
- * The import replaces the criteria and levels and is saved as a draft, unless --ready is given.
+ * The import replaces the criteria and levels and is saved as a draft, unless --ready is given. A form that
+ * the editor would not make ready is refused with --ready, and nothing is saved.
  *
  * @package    gradingform_matrix
  * @copyright  2026 Marcus Green
@@ -46,7 +47,8 @@ Options:
     --area=NAME     The activity's grading area, when it has more than one (for example
                     "submissions" for an assignment). Without it, the only area is used.
     --activate      Make Matrix the area's grading method, if it is not already.
-    --ready         Mark the imported form as ready for grading instead of a draft.
+    --ready         Mark the imported form as ready for grading instead of a draft. Refused, without
+                    saving anything, if the form has errors that the editor would not accept.
     --user=USERNAME Record this user as the form's author. Defaults to the main administrator.
     --dry-run       Read and check the file, and say what would be imported, without saving.
     -h, --help      Print this help.
@@ -160,13 +162,17 @@ if ($active !== 'matrix' && !$options['activate']) {
     mtrace('Matrix is not the grading method for this area: the form is saved but not used. Add --activate to use it.');
 }
 
+if ($options['ready'] && ($errors = $controller->import_ready_errors($imported))) {
+    cli_error(get_string('importerrornotready', 'gradingform_matrix', implode('; ', $errors)));
+}
+
 if ($options['dry-run']) {
     mtrace('Dry run: nothing was saved.');
     exit(0);
 }
 
 try {
-    $controller->import_definition($imported, pathinfo($filename, PATHINFO_FILENAME), $user->id);
+    $controller->import_definition($imported, pathinfo($filename, PATHINFO_FILENAME), $user->id, (bool)$options['ready']);
 } catch (moodle_exception $e) {
     cli_error($e->getMessage());
 }
@@ -176,7 +182,6 @@ if ($options['activate'] && $active !== 'matrix') {
 }
 $definition = $controller->get_definition(true);
 if ($options['ready']) {
-    $DB->set_field('grading_definitions', 'status', gradingform_controller::DEFINITION_STATUS_READY, ['id' => $definition->id]);
     mtrace("Imported and ready for grading (definition {$definition->id}).");
 } else {
     mtrace("Imported as a draft (definition {$definition->id}). Check it, then save it to make it ready.");
