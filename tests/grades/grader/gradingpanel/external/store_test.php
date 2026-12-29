@@ -266,6 +266,53 @@ final class store_test extends advanced_testcase {
     }
 
     /**
+     * Ensure that choosing "Not set" clears a level saved earlier, and keeps the remark.
+     */
+    public function test_execute_store_clears_level(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $matrixgenerator = \testing_util::get_data_generator()->get_plugin_generator('gradingform_matrix');
+        [
+            'forum' => $forum,
+            'controller' => $controller,
+            'definition' => $definition,
+            'student' => $student,
+            'teacher' => $teacher,
+        ] = $this->get_test_data();
+        $this->setUser($teacher);
+
+        $contextid = (int) $forum->get_context()->id;
+        $gradeitem = component_gradeitem::instance('mod_forum', $forum->get_context(), 'forum');
+        $instance = $gradeitem->get_advanced_grading_instance($teacher, $gradeitem->get_grade_for_user($student, $teacher));
+        $submission = $matrixgenerator->get_test_form_data($controller, (int) $student->id, 2, 'Spelling', 2, 'Pictures');
+        $store = fn(int $instanceid, array $data) => store::execute(
+            'mod_forum',
+            $contextid,
+            'forum',
+            (int) $student->id,
+            false,
+            http_build_query(['instanceid' => $instanceid, 'advancedgrading' => $data], '', '&')
+        );
+        $result = $store((int) $instance->get_id(), $submission);
+        $this->assertEquals('2.00 / 2.00', $result['grade']['usergrade']);
+
+        // The panel submits an empty value for "Not set".
+        [, $picturesid] = array_keys($definition->matrix_criteria);
+        $submission['criteria'][$picturesid]['levelid'] = '';
+        $result = $store((int) $result['grade']['instanceid'], $submission);
+
+        $this->assertNotEquals('2.00 / 2.00', $result['grade']['usergrade']);
+        $criterion = $result['grade']['criteria'][$picturesid];
+        $this->assertSame('Pictures', $criterion['remark']);
+        $checked = array_filter($criterion['levels'], fn($level) => $level['checked']);
+        $this->assertSame([null], array_column($checked, 'id'));
+        $this->assertNull($DB->get_field('gradingform_matrix_fillings', 'levelid', [
+            'instanceid' => $result['grade']['instanceid'],
+            'criterionid' => $picturesid,
+        ]));
+    }
+
+    /**
      * Get a forum instance.
      *
      * @param array $config

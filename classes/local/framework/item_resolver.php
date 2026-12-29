@@ -17,7 +17,7 @@
 namespace gradingform_matrix\local\framework;
 
 /**
- * Finds the user each graded item belongs to.
+ * Finds the user each graded item belongs to, and what the current user may know about them.
  *
  * Core stores an item id for each grading instance, and what it points at depends on the
  * activity: in an assignment it is an assign_grades id, in a forum a forum_grades id. Core
@@ -40,12 +40,15 @@ class item_resolver {
      *
      * @param string $component the grading area's component, for example mod_assign
      * @param string $area the grading area's name, for example submissions
+     * @param \context $context the grading area's context, which decides whose results the current user may see
      */
     public function __construct(
         /** @var string the grading area's component */
         protected readonly string $component,
         /** @var string the grading area's name */
         protected readonly string $area,
+        /** @var \context the grading area's context */
+        protected readonly \context $context,
     ) {
     }
 
@@ -72,6 +75,74 @@ class item_resolver {
         }
         [$insql, $params] = $DB->get_in_or_equal($itemids);
         return array_map('intval', $DB->get_records_select_menu($table, "id $insql", $params, '', 'id, userid'));
+    }
+
+    /**
+     * Whether the graded users must stay anonymous to the current user, as in an assignment with anonymous submissions.
+     *
+     * Follows the assignment's grading table: names are hidden until identities are revealed, except from people
+     * who can view them.
+     *
+     * @return bool
+     */
+    public function anonymous(): bool {
+        global $DB;
+        $cm = $this->course_module();
+        if ($this->component !== 'mod_assign' || !$cm || has_capability('mod/assign:viewblinddetails', $this->context)) {
+            return false;
+        }
+        return $DB->record_exists('assign', ['id' => $cm->instance, 'blindmarking' => 1, 'revealidentities' => 0]);
+    }
+
+    /**
+     * Returns the names that anonymous users have in the activity, such as "Participant 12".
+     *
+     * @param int[] $userids
+     * @return string[] user id => name
+     */
+    public function anonymous_names(array $userids): array {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/assign/locallib.php');
+        $assignid = $this->course_module()->instance;
+        $names = [];
+        foreach ($userids as $userid) {
+            $names[$userid] = get_string('hiddenuser', 'assign') . \assign::get_uniqueid_for_user_static($assignid, $userid);
+        }
+        return $names;
+    }
+
+    /**
+     * Returns the users whose results the current user may see, when separate groups limit them.
+     *
+     * @return int[]|null user ids, or null when there is no limit
+     */
+    public function visible_user_ids(): ?array {
+        global $DB;
+        $cm = $this->course_module();
+        if (
+            !$cm || groups_get_activity_groupmode($cm) != SEPARATEGROUPS
+                || has_capability('moodle/site:accessallgroups', $this->context)
+        ) {
+            return null;
+        }
+        $groups = groups_get_activity_allowed_groups($cm);
+        if (!$groups) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_keys($groups));
+        return array_map('intval', $DB->get_fieldset_select('groups_members', 'DISTINCT userid', "groupid $insql", $params));
+    }
+
+    /**
+     * Returns the activity the grading area belongs to.
+     *
+     * @return \stdClass|null null when the area is not in an activity
+     */
+    protected function course_module(): ?\stdClass {
+        if ($this->context->contextlevel != CONTEXT_MODULE) {
+            return null;
+        }
+        return get_coursemodule_from_id('', $this->context->instanceid, 0, false, MUST_EXIST);
     }
 
     /**

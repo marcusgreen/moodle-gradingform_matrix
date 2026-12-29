@@ -78,7 +78,7 @@ The logic that used to live in `lib.php` has been moved into classes with one jo
 | `filling_validator` | Checks a submission on the server for both the form and the web services (`is_complete()`, `is_empty()`) | Use one validator for both paths so the UI can't be bypassed |
 | `definition_exporter` | Writes a level-based definition as JSON, with description images embedded as base64 | Works for any method; nothing matrix-specific |
 | `results_exporter` | Builds the per-criterion results download: one row per graded item with the level, points and remark for each criterion, the total and the grade as a % of the maximum | Level-based; text goes through a closure, so a method picks its own text format. Score-based methods override `columns()` and `criteria_cells()` |
-| `item_resolver` | Matches graded items to users. Core stores an item id whose meaning depends on the activity (`assign_grades.id`, `forum_grades.id`) | Add an activity by extending `TABLES` in a subclass. Unknown areas are listed by item id |
+| `item_resolver` | Matches graded items to users, and says which of them the current user may see and whether by name. Core stores an item id whose meaning depends on the activity (`assign_grades.id`, `forum_grades.id`) | Add an activity by extending `TABLES` in a subclass. Unknown areas are listed by item id |
 | `definition_importer` | Reads that JSON back, or criteria from spreadsheet rows (`from_rows()`), and checks their structure only | Content rules are left to the method's own editor, so each method keeps its own rules |
 | `spreadsheet_reader` | Reads the cells of a CSV file (comma, semicolon or tab; UTF-8 or Windows-1252) or the first sheet of an .xlsx or .ods file, with core's PhpSpreadsheet | Values only: formulas aren't calculated, their saved results are used. Size limits are constructor arguments. No `.xls`: Moodle's PhpSpreadsheet has no reader for it |
 
@@ -170,8 +170,13 @@ to it. Core grade exports hold only the final grade, which is complaint #11 in
   form gave (`grading_instances.rawgrade` is never written, MDL-31087) and the grade range is
   only set while grading.
 - Identity columns follow the site's `showuseridentity` setting (standard user fields only).
-- The controller wires it up in `results_exporter()` and `item_resolver()`. Criterion, level
-  and remark text go through the renderer's `plain_text()`.
+- The controller wires it up in `results_exporter()` and `item_resolver()`. Criterion and
+  level text go through the renderer's `plain_text()`; remarks go through `remark_plain_text()`,
+  because they are typed as plain text.
+- `item_resolver` also decides what the current user may see: `anonymous()` hides names and
+  identity fields while an assignment's submissions are anonymous (unless the user has
+  `mod/assign:viewblinddetails`), and `visible_user_ids()` limits rows to the user's own groups
+  with separate groups.
 
 ### Import and export
 

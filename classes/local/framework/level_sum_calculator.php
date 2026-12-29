@@ -118,6 +118,9 @@ class level_sum_calculator implements grade_calculator {
         $score = self::total_score($criteria, $fillings);
 
         if (!empty($options['lockzeropoints'])) {
+            if ($bounds['maxscore'] <= 0) {
+                return -1;
+            }
             $grade = max($mingrade, $score / $bounds['maxscore'] * $maxgrade);
             return $allowdecimals ? $grade : round($grade, 0);
         }

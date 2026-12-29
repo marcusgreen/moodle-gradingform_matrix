@@ -43,7 +43,7 @@ if (!$controller->is_form_defined()) {
 
 $exporter = $controller->results_exporter();
 $resolver = $controller->item_resolver();
-$identityfields = \core_user\fields::get_identity_fields($context, false);
+$identityfields = $resolver->anonymous() ? [] : \core_user\fields::get_identity_fields($context, false);
 
 if ($dataformat !== '') {
     $filename = clean_filename($controller->get_download_name() . ' ' . get_string('results', 'gradingform_matrix'));

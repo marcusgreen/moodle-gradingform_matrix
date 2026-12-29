@@ -98,6 +98,8 @@ class filling_repository {
     /**
      * Saves submitted fillings: inserts new ones, updates changed fields only, deletes criteria no longer submitted.
      *
+     * A field that was not submitted keeps its value; a field submitted as null is cleared.
+     *
      * @param int $instanceid
      * @param array $current fillings as returned by {@see load()}
      * @param array $submitted submitted values keyed by criterion id
@@ -108,7 +110,7 @@ class filling_repository {
             if (!array_key_exists($criterionid, $current)) {
                 $record = ['instanceid' => $instanceid, 'criterionid' => $criterionid];
                 foreach ($this->fields as $field) {
-                    if (isset($values[$field])) {
+                    if (array_key_exists($field, $values)) {
                         $record[$field] = $values[$field];
                     }
                 }
@@ -116,7 +118,7 @@ class filling_repository {
             } else {
                 $record = ['id' => $current[$criterionid]['id']];
                 foreach ($this->fields as $field) {
-                    if (isset($values[$field]) && $current[$criterionid][$field] != $values[$field]) {
+                    if (array_key_exists($field, $values) && $current[$criterionid][$field] != $values[$field]) {
                         $record[$field] = $values[$field];
                     }
                 }

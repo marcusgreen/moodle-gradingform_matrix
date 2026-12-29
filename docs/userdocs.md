@@ -225,6 +225,10 @@ or Excel) and select **Download**. You get one row for each person graded with t
 Only each person's current grade is included, not drafts or earlier grades. Rubric has no
 way to do this: Moodle's grade export gives only the final grade.
 
+If the assignment uses anonymous submissions, people are listed as "Participant 12" until
+identities are revealed. With separate groups, you only get the results of your own groups,
+unless you can access all groups.
+
 You need permission to view all grades (`moodle/grade:viewall`). This works for assignments
 and forums. In other activities, people are listed by item ID instead of by name.
 

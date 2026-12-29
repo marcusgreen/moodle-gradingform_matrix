@@ -62,15 +62,20 @@ class provider implements \core_grading\privacy\gradingform_provider_v2, \core_p
      */
     public static function export_gradingform_instance_data(\context $context, int $instanceid, array $subcontext) {
         global $DB;
-        // Get records from the provided params.
+        // One record per criterion. Descriptions need not be unique, and a criterion may have a remark but no level.
         $params = ['instanceid' => $instanceid];
-        $sql = "SELECT rc.description, rl.definition, rl.score, rf.remark
+        $sql = "SELECT rf.id, rc.description, rl.definition, rl.score, rf.remark
                   FROM {gradingform_matrix_fillings} rf
                   JOIN {gradingform_matrix_criteria} rc ON rc.id = rf.criterionid
-                  JOIN {gradingform_matrix_levels} rl ON rf.levelid = rl.id
-                 WHERE rf.instanceid = :instanceid";
+             LEFT JOIN {gradingform_matrix_levels} rl ON rf.levelid = rl.id
+                 WHERE rf.instanceid = :instanceid
+              ORDER BY rc.sortorder, rf.id";
         $records = $DB->get_records_sql($sql, $params);
         if ($records) {
+            $records = array_values($records);
+            foreach ($records as $record) {
+                unset($record->id);
+            }
             $subcontext = array_merge($subcontext, [get_string('gradingform', 'gradingform_matrix'), $instanceid]);
             \core_privacy\local\request\writer::with_context($context)->export_data($subcontext, (object) $records);
         }
