@@ -28,6 +28,7 @@
 import {get_string as getString} from 'core/str';
 import Notification from 'core/notification';
 import {SELECTORS, IDS} from 'gradingform_matrix/local/selectors';
+import {parseScore} from 'gradingform_matrix/local/score';
 
 /**
  * Round to a number of decimal places, dropping trailing zeros as PHP's round() does.
@@ -50,9 +51,8 @@ export const scoreBounds = (criteria, decsep) => {
     let maxscore = 0;
     criteria.querySelectorAll(SELECTORS.CRITERION).forEach((criterion) => {
         const scores = [...criterion.querySelectorAll(`${SELECTORS.LEVEL} ${SELECTORS.SCORE_INPUT}`)]
-            .map((input) => input.value.trim().replace(/ /g, '').replace(decsep, '.'))
-            .filter((value) => value !== '' && isFinite(value))
-            .map(Number);
+            .map((input) => parseScore(input.value, decsep))
+            .filter((score) => score !== null);
         if (scores.length) {
             minscore += Math.min(...scores);
             maxscore += Math.max(...scores);

@@ -68,7 +68,7 @@ class criteria_repository {
              LEFT JOIN {{$this->criteriatable}} c ON c.definitionid = gd.id
              LEFT JOIN {{$this->levelstable}} l ON l.criterionid = c.id
                  WHERE gd.areaid = :areaid AND gd.method = :method
-              ORDER BY c.sortorder, l.score";
+              ORDER BY c.sortorder, c.id, l.score, l.id";
         $rs = $DB->get_recordset_sql($sql, ['areaid' => $areaid, 'method' => $method]);
 
         $definition = null;

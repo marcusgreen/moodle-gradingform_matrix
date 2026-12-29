@@ -195,7 +195,8 @@ Teachers can export a definition as JSON and import it on the same site or anoth
   activity (`--cmid`, with `--area` when it has several). It goes through the same
   `can_import()`, `definition_importer` and `import_definition()`, so the rules above apply.
   Extras: `--activate` makes Matrix the area's method, `--ready` marks the form ready instead
-  of a draft, `--user` sets the author (default: the main admin) and `--dry-run` only reports
+  of a draft (refused, with nothing saved, when `definition_transfer::ready_errors()` finds
+  errors: the same `definition_validator` checks as the editor), `--user` sets the author (default: the main admin) and `--dry-run` only reports
   what would be imported. A relative `--file` is resolved against the shell's `PWD`, because
   Moodle's setup changes to the script's directory. Even a dry run can create an empty
   `grading_areas` row, because `grading_manager::get_controller()` makes one when it is

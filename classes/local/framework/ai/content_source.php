@@ -174,6 +174,62 @@ class content_source {
     }
 
     /**
+     * Estimates how long the text of modules is, without reading or filtering it.
+     *
+     * Uses one query for each module type, so it is quick on big courses. The stored content is measured, HTML
+     * tags and other languages included, so the text that {@see extract()} gives is usually shorter.
+     *
+     * @param int[] $cmids modules for which {@see is_readable()} is true
+     * @return int[] approximate characters, keyed by cmid
+     */
+    public function estimate_lengths(array $cmids): array {
+        global $DB;
+        $lengths = array_fill_keys($cmids, 0);
+        $bytype = [];
+        foreach ($cmids as $cmid) {
+            $cm = $this->modinfo->get_cm($cmid);
+            if ((int)$cmid === $this->gradedcmid) {
+                $lengths[$cmid] = \core_text::strlen((string)($cm->get_instance_record()->intro ?? ''));
+            } else if (in_array($cm->modname, ['folder', 'resource'], true)) {
+                $bytype['files'][$cm->context->id] = $cmid;
+            } else {
+                $bytype[$cm->modname][$cm->instance] = $cmid;
+            }
+        }
+        foreach ($bytype as $type => $cmidsbykey) {
+            [$insql, $params] = $DB->get_in_or_equal(array_keys($cmidsbykey), SQL_PARAMS_NAMED);
+            $length = fn(string $field): string => 'COALESCE(' . $DB->sql_length($field) . ', 0)';
+            if ($type === 'files') {
+                [$mimesql, $mimeparams] = $DB->get_in_or_equal(self::MIMETYPES, SQL_PARAMS_NAMED, 'mime');
+                $params += $mimeparams;
+                $sql = "SELECT contextid, SUM(filesize)
+                          FROM {files}
+                         WHERE contextid $insql AND component IN ('mod_folder', 'mod_resource')
+                               AND filearea = 'content' AND mimetype $mimesql
+                      GROUP BY contextid";
+            } else {
+                $sql = match ($type) {
+                    'page' => "SELECT id, {$length('content')} FROM {page} WHERE id $insql",
+                    'label' => "SELECT id, {$length('intro')} FROM {label} WHERE id $insql",
+                    'book' => "SELECT bookid, SUM({$length('title')} + {$length('content')})
+                                 FROM {book_chapters}
+                                WHERE bookid $insql AND hidden = 0
+                             GROUP BY bookid",
+                    'lesson' => "SELECT lessonid, SUM({$length('contents')})
+                                   FROM {lesson_pages}
+                                  WHERE lessonid $insql
+                               GROUP BY lessonid",
+                    default => null,
+                };
+            }
+            foreach ($sql === null ? [] : $DB->get_records_sql_menu($sql, $params) as $key => $total) {
+                $lengths[$cmidsbykey[$key]] = (int)$total;
+            }
+        }
+        return $lengths;
+    }
+
+    /**
      * The text files in a module's content area.
      *
      * @param cm_info $cm

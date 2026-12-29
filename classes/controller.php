@@ -393,14 +393,25 @@ class gradingform_matrix_controller extends gradingform_controller {
     }
 
     /**
-     * Replaces the definition with imported data and saves it as a draft, see {@see definition_transfer::import()}.
+     * Replaces the definition with imported data and saves it, see {@see definition_transfer::import()}.
      *
      * @param array $data result of {@see definition_importer::from_json()}
      * @param string $fallbackname name to use when neither the import nor the current definition has one
      * @param int|null $usermodified optional userid of the author of the definition, defaults to the current user
+     * @param bool $ready make the form ready for grading instead of a draft
      */
-    public function import_definition(array $data, string $fallbackname, $usermodified = null): void {
-        $this->definition_transfer()->import($data, $fallbackname, $usermodified);
+    public function import_definition(array $data, string $fallbackname, $usermodified = null, bool $ready = false): void {
+        $this->definition_transfer()->import($data, $fallbackname, $usermodified, $ready);
+    }
+
+    /**
+     * What stops imported data from being made ready for grading, see {@see definition_transfer::ready_errors()}.
+     *
+     * @param array $data result of {@see definition_importer::from_json()}
+     * @return string[] error messages, empty when the form can be made ready
+     */
+    public function import_ready_errors(array $data): array {
+        return $this->definition_transfer()->ready_errors($data);
     }
 
     /**
