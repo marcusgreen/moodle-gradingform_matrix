@@ -59,7 +59,10 @@ if ($dataformat !== '') {
 
 $PAGE->set_title(get_string('results', 'gradingform_matrix'));
 $PAGE->set_heading($course->fullname);
-$PAGE->navbar->add(get_string('results', 'gradingform_matrix'));
+if ($manager->get_active_method() !== 'matrix') {
+    // Otherwise the activity's menu has a link to this page, and core adds that to the breadcrumb.
+    $PAGE->navbar->add(get_string('results', 'gradingform_matrix'));
+}
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('results', 'gradingform_matrix'));
