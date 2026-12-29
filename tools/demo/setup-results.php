@@ -37,7 +37,7 @@ require_once($CFG->dirroot . '/mod/assign/locallib.php');
 /** Name suffix of the assignment graded with a core rubric, which is left alone. */
 const RUBRIC_SUFFIX = ' (core Rubric)';
 
-// For each student: the points chosen for each criterion, in order, and remarks by criterion number.
+/** For each student: the points chosen for each criterion, in order, and remarks by criterion number. */
 const GRADES = [
     'matrixdemo_s1' => [[4, 4, 4, 2], [3 => 'Mostly formal, but a few phrases are informal, such as "Critics say".']],
     'matrixdemo_s2' => [[2, 0, 2, 2], [1 => 'Name your sources: "I read online" is not evidence.',
