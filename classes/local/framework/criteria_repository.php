@@ -112,9 +112,11 @@ class criteria_repository {
      * @param int $definitionid
      * @param array $newcriteria submitted criteria keyed by id or NEWIDn
      * @param array $currentcriteria stored criteria
+     * @throws \moodle_exception if a submitted criterion or level is neither new nor part of this definition
      */
     public function save(int $definitionid, array $newcriteria, array $currentcriteria): void {
         global $DB;
+        $this->require_known_ids($newcriteria, $currentcriteria);
         $diff = new definition_diff($this->criterionfields, $this->levelfields);
 
         foreach ($newcriteria as $id => $criterion) {
@@ -124,7 +126,7 @@ class criteria_repository {
                     + ['definitionid' => $definitionid, 'descriptionformat' => FORMAT_MARKDOWN];
                 $id = $DB->insert_record($this->criteriatable, $data);
             } else {
-                $stored = $currentcriteria[$id] ?? ['levels' => []];
+                $stored = $currentcriteria[$id];
                 $changed = $diff->changed_fields($this->criterionfields, $criterion, $stored);
                 if ($changed) {
                     $DB->update_record($this->criteriatable, ['id' => $id] + array_intersect_key($criterion, array_flip($changed)));
@@ -140,7 +142,7 @@ class criteria_repository {
                         + ['criterionid' => $id, 'definitionformat' => FORMAT_MARKDOWN];
                     $DB->insert_record($this->levelstable, $data);
                 } else {
-                    $stored = $currentcriteria[$id]['levels'][$levelid] ?? [];
+                    $stored = $currentcriteria[$id]['levels'][$levelid];
                     $changed = $diff->changed_fields($this->levelfields, $level, $stored);
                     if ($changed) {
                         $record = ['id' => $levelid] + array_intersect_key($level, array_flip($changed));
@@ -154,6 +156,30 @@ class criteria_repository {
         if ($removed) {
             $DB->delete_records_list($this->levelstable, 'criterionid', $removed);
             $DB->delete_records_list($this->criteriatable, 'id', $removed);
+        }
+    }
+
+    /**
+     * Fails if a submitted criterion or level is neither new nor part of the stored definition.
+     *
+     * The ids come from the browser, so without this check a request could change another definition's records.
+     *
+     * @param array $newcriteria submitted criteria keyed by id or NEWIDn
+     * @param array $currentcriteria stored criteria
+     * @throws \moodle_exception
+     */
+    protected function require_known_ids(array $newcriteria, array $currentcriteria): void {
+        foreach ($newcriteria as $id => $criterion) {
+            if (!definition_diff::is_new_id($id) && !array_key_exists($id, $currentcriteria)) {
+                throw new \moodle_exception('invalidrecordunknown', 'error', '', null, "Unknown criterion id: $id");
+            }
+            // A level must belong to the criterion it was submitted under, so a new criterion only takes new levels.
+            $storedlevels = $currentcriteria[$id]['levels'] ?? [];
+            foreach (array_keys($criterion['levels'] ?? []) as $levelid) {
+                if (!definition_diff::is_new_id($levelid) && !array_key_exists($levelid, $storedlevels)) {
+                    throw new \moodle_exception('invalidrecordunknown', 'error', '', null, "Unknown level id: $levelid");
+                }
+            }
         }
     }
 

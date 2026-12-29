@@ -284,6 +284,7 @@ class gradingform_matrix_controller extends gradingform_controller {
             $this->grade_calculator(),
             $this->filling_repository(),
             $totext,
+            $renderer->remark_plain_text(...),
             'gradingform_matrix'
         );
     }
@@ -294,7 +295,7 @@ class gradingform_matrix_controller extends gradingform_controller {
      * @return item_resolver
      */
     public function item_resolver(): item_resolver {
-        return new item_resolver($this->get_component(), $this->get_area());
+        return new item_resolver($this->get_component(), $this->get_area(), $this->get_context());
     }
 
     /**

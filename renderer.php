@@ -702,6 +702,16 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
     }
 
     /**
+     * Converts a remark to plain text, for a download. Text such as "a<b" is kept, as in {@see remark_html()}.
+     *
+     * @param string $remark
+     * @return string
+     */
+    public function remark_plain_text(string $remark): string {
+        return $this->html_to_plain($this->remark_html($remark));
+    }
+
+    /**
      * Converts formatted HTML to plain text, see {@see plain_text()}.
      *
      * @param string $html
@@ -710,7 +720,7 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
     protected function html_to_plain(string $html): string {
         $html = preg_replace('~</(p|li|h[1-6]|div|tr|td|th)>|<br\s*/?>~i', "\n", $html);
         $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $lines = array_filter(array_map(fn($line) => trim(preg_replace('/\s+/u', ' ', $line)), explode("\n", $text)));
-        return implode(', ', $lines);
+        $lines = array_map(fn($line) => trim(preg_replace('/\s+/u', ' ', $line)), explode("\n", $text));
+        return implode(', ', array_filter($lines, fn($line) => $line !== ''));
     }
 }

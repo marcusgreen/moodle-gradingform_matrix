@@ -171,7 +171,8 @@ final class results_exporter_test extends \advanced_testcase {
 
         // Amy's first grade becomes history when she is graded again.
         $this->grade($controller, $amy, ['**Spelling**' => 0, 'Layout' => 0]);
-        $this->grade($controller, $amy, ['**Spelling**' => 2, 'Layout' => 1], ['Layout' => '<p>Tidy enough</p>']);
+        $remarks = ['Layout' => 'Use a <section> tag: if a<b then stop'];
+        $this->grade($controller, $amy, ['**Spelling**' => 2, 'Layout' => 1], $remarks);
         $regrade = $this->grade($controller, $zoe, ['**Spelling**' => 1, 'Layout' => 1]);
         $needupdate = gradingform_instance::INSTANCE_STATUS_NEEDUPDATE;
         $DB->set_field('grading_instances', 'status', $needupdate, ['id' => $regrade->get_id()]);
@@ -188,8 +189,77 @@ final class results_exporter_test extends \advanced_testcase {
         $this->assertSame(get_string('resultsneedregrade', 'gradingform_matrix'), $rows[1]['status']);
 
         $cells = array_values(array_slice($rows[0], 5));
-        $this->assertSame(['Good', 2.0, '', 'Fair', 1.0, 'Tidy enough', 3.0, 75.0], $cells);
+        $this->assertSame(['Good', 2.0, '', 'Fair', 1.0, 'Use a <section> tag: if a<b then stop', 3.0, 75.0], $cells);
         $this->assertSame(50.0, $rows[1]['grade']);
+    }
+
+    /**
+     * Returns the rows of the results download for the current user.
+     *
+     * @param gradingform_matrix_controller $controller
+     * @return array[]
+     */
+    protected function rows(gradingform_matrix_controller $controller): array {
+        $definitionid = $controller->get_definition()->id;
+        return $controller->results_exporter()->rows($definitionid, $controller->item_resolver(), ['email']);
+    }
+
+    /**
+     * Anonymous submissions stay anonymous until identities are revealed.
+     */
+    public function test_rows_hide_names_with_anonymous_submissions(): void {
+        global $DB;
+        $controller = $this->create_controller();
+        $this->grade($controller, $this->assign_item('Amy', 'Aardvark'), ['**Spelling**' => 1, 'Layout' => 1]);
+        $DB->set_field('assign', 'blindmarking', 1, ['id' => $this->assign->id]);
+        $marker = $this->getDataGenerator()->create_and_enrol(get_course($this->assign->course), 'teacher');
+        $this->setUser($marker);
+
+        $rows = $this->rows($controller);
+        $this->assertCount(1, $rows);
+        $this->assertMatchesRegularExpression('/^Participant \d+$/', $rows[0]['fullname']);
+        $this->assertSame('', $rows[0]['email']);
+
+        // People who can view the identities in the assignment see them here too.
+        $this->setAdminUser();
+        $this->assertSame('Amy Aardvark', $this->rows($controller)[0]['fullname']);
+
+        $this->setUser($marker);
+        $DB->set_field('assign', 'revealidentities', 1, ['id' => $this->assign->id]);
+        $this->assertSame('Amy Aardvark', $this->rows($controller)[0]['fullname']);
+    }
+
+    /**
+     * With separate groups, teachers without access to all groups only get the results of their own groups.
+     */
+    public function test_rows_respect_separate_groups(): void {
+        global $DB;
+        $generator = $this->getDataGenerator();
+        $controller = $this->create_controller();
+        $amy = $this->assign_item('Amy', 'Aardvark');
+        $zoe = $this->assign_item('Zoe', 'Zebra');
+        $this->grade($controller, $amy, ['**Spelling**' => 1, 'Layout' => 1]);
+        $this->grade($controller, $zoe, ['**Spelling**' => 1, 'Layout' => 1]);
+
+        $course = get_course($this->assign->course);
+        $marker = $generator->create_and_enrol($course, 'teacher');
+        $amyid = $DB->get_field('assign_grades', 'userid', ['id' => $amy]);
+        $generator->enrol_user($amyid, $course->id, 'student');
+        $group = $generator->create_group(['courseid' => $course->id]);
+        $generator->create_group_member(['groupid' => $group->id, 'userid' => $amyid]);
+        $this->setUser($marker);
+
+        $this->assertCount(2, $this->rows($controller));
+
+        $DB->set_field('course_modules', 'groupmode', SEPARATEGROUPS, ['id' => $this->assign->cmid]);
+        rebuild_course_cache($course->id, true);
+        $this->assertSame([], $this->rows($controller));
+
+        $generator->create_group_member(['groupid' => $group->id, 'userid' => $marker->id]);
+        $this->assertSame(['Amy Aardvark'], array_column($this->rows($controller), 'fullname'));
+
+        $this->setAdminUser();
+        $this->assertCount(2, $this->rows($controller));
     }
 
     public function test_criteria_cells_with_missing_level(): void {
@@ -230,7 +300,7 @@ final class results_exporter_test extends \advanced_testcase {
             'timecreated' => time(),
             'timemodified' => time(),
         ]);
-        $resolver = new item_resolver('mod_forum', 'forum');
+        $resolver = new item_resolver('mod_forum', 'forum', context_module::instance($forum->cmid));
         $this->assertTrue($resolver->supported());
         $this->assertSame([$itemid => (int)$user->id], $resolver->user_ids([$itemid, $itemid + 1000]));
     }

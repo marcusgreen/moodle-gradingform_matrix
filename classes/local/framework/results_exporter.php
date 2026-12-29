@@ -41,6 +41,7 @@ class results_exporter {
      * @param filling_repository $fillings
      * @param \Closure $totext turns text into plain text: fn(string $text, ?int $format): string, null meaning the
      *     method's default format
+     * @param \Closure $remarktotext turns a remark, as typed by the grader, into plain text: fn(string $remark): string
      * @param string $component component of the lang strings used for the column names
      */
     public function __construct(
@@ -54,6 +55,8 @@ class results_exporter {
         protected readonly filling_repository $fillings,
         /** @var \Closure turns text into plain text */
         protected readonly \Closure $totext,
+        /** @var \Closure turns a remark into plain text */
+        protected readonly \Closure $remarktotext,
         /** @var string component of the lang strings */
         protected readonly string $component,
     ) {
@@ -93,6 +96,10 @@ class results_exporter {
     /**
      * Returns one row per graded item, sorted by name.
      *
+     * Only holds what the current user may see: with separate groups, the items of users in their groups, and
+     * with anonymous marking no names or identity fields. When groups apply, items that can't be matched to a
+     * user are left out, because there is no way to tell whether they may be seen.
+     *
      * @param int $definitionid
      * @param item_resolver $resolver
      * @param string[] $identityfields user fields to show besides the full name
@@ -121,6 +128,12 @@ class results_exporter {
         }
 
         $userids = $resolver->user_ids(array_keys($latest));
+        $visible = $resolver->visible_user_ids();
+        if ($visible !== null) {
+            $userids = array_intersect($userids, $visible);
+            $latest = array_intersect_key($latest, $userids);
+        }
+        $anonymousnames = $resolver->anonymous() ? $resolver->anonymous_names($userids) : null;
         $users = $this->users(array_merge($userids, array_column($latest, 'raterid')), $identityfields);
         $fillings = $this->fillings->load_for_instances(array_column($latest, 'id'));
 
@@ -128,9 +141,13 @@ class results_exporter {
         foreach ($latest as $itemid => $instance) {
             $user = $users[$userids[$itemid] ?? 0] ?? null;
             $rater = $users[$instance->raterid] ?? null;
-            $row = ['fullname' => $user ? fullname($user) : ''];
-            foreach ($identityfields as $field) {
-                $row[$field] = $user->$field ?? '';
+            if ($anonymousnames !== null) {
+                $row = ['fullname' => $anonymousnames[$userids[$itemid] ?? 0] ?? ''] + array_fill_keys($identityfields, '');
+            } else {
+                $row = ['fullname' => $user ? fullname($user) : ''];
+                foreach ($identityfields as $field) {
+                    $row[$field] = $user->$field ?? '';
+                }
             }
             if (!$resolver->supported()) {
                 $row['itemid'] = $itemid;
@@ -165,8 +182,7 @@ class results_exporter {
             $cells["c{$id}level"] = $level ? ($this->totext)($level['definition'] ?? '', $level['definitionformat'] ?? null) : '';
             $cells["c{$id}points"] = $level ? (float)$level['score'] : '';
             if (!empty($this->options['enableremarks'])) {
-                $format = (int)($filling['remarkformat'] ?? FORMAT_MOODLE);
-                $cells["c{$id}remark"] = ($this->totext)($filling['remark'] ?? '', $format);
+                $cells["c{$id}remark"] = ($this->remarktotext)($filling['remark'] ?? '');
             }
         }
         $cells['total'] = (float)level_sum_calculator::total_score($this->criteria, $fillings);

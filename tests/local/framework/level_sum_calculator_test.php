@@ -112,6 +112,9 @@ final class level_sum_calculator_test extends \basic_testcase {
             'unlocked, minimum maps to minimum' => [[[1, 2, 3], [1, 2, 3]], [10, 20], $points, 0, false, 0],
             'unlocked, middle' => [[[1, 2, 3], [1, 2, 3]], [11, 21], $points, 0, false, 50],
             'unlocked, scale' => [[[0, 1, 2], [0, 1, 2]], [12, 21], [1, 2, 3, 4], 0, false, 3],
+            'locked, no positive maximum' => [[[-5, 0]], [11], $points, 1, false, -1],
+            'locked, negative scores only' => [[[-5, -1]], [11], $points, 1, true, -1],
+            'unlocked, no positive maximum' => [[[-5, 0]], [11], $points, 0, false, 100],
             'no spread' => [[[1, 1]], [10], $points, 1, false, -1],
             'no grade range' => [[[0, 1]], [11], [], 1, false, -1],
         ];

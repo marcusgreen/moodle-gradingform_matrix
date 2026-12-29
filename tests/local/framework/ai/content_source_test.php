@@ -103,6 +103,25 @@ final class content_source_test extends \advanced_testcase {
         $this->assertSame('Test resource notes.txt file', $texts['Notes']);
     }
 
+    /**
+     * Modules with the same name are all extracted, and names are not HTML escaped.
+     */
+    public function test_extract_many_with_duplicate_names(): void {
+        [$course] = $this->create_course();
+        $cmids = [];
+        foreach (['One', 'Two', 'Three'] as $content) {
+            $cmids[] = $this->getDataGenerator()->create_module('page', ['course' => $course->id, 'name' => 'R&D notes',
+                'content' => $content])->cmid;
+        }
+        $source = new content_source(get_fast_modinfo($course));
+
+        $this->assertSame(
+            ['R&D notes' => 'One', 'R&D notes (2)' => 'Two', 'R&D notes (3)' => 'Three'],
+            $source->extract_many($cmids)
+        );
+        $this->assertContains('R&D notes', array_column($source->list(), 'name'));
+    }
+
     public function test_extract_applies_filters(): void {
         [$course] = $this->create_course();
         filter_set_global_state('multilang', TEXTFILTER_ON);

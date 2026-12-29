@@ -67,10 +67,10 @@ class content_source {
             }
             $list[] = [
                 'cmid' => (int)$cm->id,
-                'name' => $cm->get_formatted_name(),
+                'name' => self::plain_name($cm->get_formatted_name()),
                 'modname' => $cm->modname,
                 'type' => (string)$cm->modfullname,
-                'section' => get_section_name($this->modinfo->get_course(), $cm->sectionnum),
+                'section' => self::plain_name(get_section_name($this->modinfo->get_course(), $cm->sectionnum)),
                 'graded' => (int)$cm->id === $this->gradedcmid,
             ];
         }
@@ -106,7 +106,8 @@ class content_source {
     /**
      * The text of the given modules, keyed by module name.
      *
-     * Modules that cannot be read, or that belong to another course, are skipped.
+     * Modules that cannot be read, or that belong to another course, are skipped. Later modules with a name that
+     * is already used get a number, such as "Notes (2)".
      *
      * @param int[] $cmids
      * @return array title => plain text
@@ -120,10 +121,25 @@ class content_source {
             }
             $text = $this->extract($cm);
             if ($text !== '') {
-                $texts[$cm->get_formatted_name()] = $text;
+                $name = self::plain_name($cm->get_formatted_name());
+                $title = $name;
+                for ($n = 2; array_key_exists($title, $texts); $n++) {
+                    $title = "{$name} ({$n})";
+                }
+                $texts[$title] = $text;
             }
         }
         return $texts;
+    }
+
+    /**
+     * Removes the HTML escaping of a formatted name, which is sent as plain text and escaped where it is shown.
+     *
+     * @param string $name
+     * @return string
+     */
+    protected static function plain_name(string $name): string {
+        return html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     /**

@@ -50,8 +50,9 @@ class filling_validator {
     /**
      * Keeps only the submitted values that fit the definition, for saving.
      *
-     * Criteria that are not in the definition are dropped, and so is a levelid that is not one of its
-     * criterion's levels. Incomplete fillings are kept, because drafts are saved before grading is finished.
+     * Criteria that are not in the definition are dropped. A levelid that is empty ("Not set") or not one of
+     * its criterion's levels becomes null, which clears a level saved earlier.
+     * Incomplete fillings are kept, because drafts are saved before grading is finished.
      * Needed because web services save fillings without {@see is_complete()} being called first.
      *
      * @param array $criteria definition criteria keyed by id, each with 'levels' keyed by id
@@ -69,7 +70,7 @@ class filling_validator {
             }
             $levelid = $values['levelid'] ?? null;
             if ($levelid !== null && (!is_scalar($levelid) || !array_key_exists($levelid, $criteria[$id]['levels']))) {
-                unset($values['levelid']);
+                $values['levelid'] = null;
             }
             $filtered[$id] = $values;
         }

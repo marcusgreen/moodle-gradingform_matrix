@@ -75,10 +75,39 @@ final class provider_test extends provider_testcase {
         provider::export_gradingform_instance_data($modulecontext, $instance->get_id(), ['Test']);
         $data = (array) writer::with_context($modulecontext)->get_data(['Test', 'Grading form', $instanceid]);
         $this->assertCount(2, $data);
-        $this->assertEquals('Spelling is important', $data['Spelling is important']->description);
-        $this->assertEquals('This user made several mistakes.', $data['Spelling is important']->remark);
-        $this->assertEquals('Pictures', $data['Pictures']->description);
-        $this->assertEquals('Please add more pictures.', $data['Pictures']->remark);
+        $this->assertEquals('Spelling is important', $data[0]->description);
+        $this->assertEquals('This user made several mistakes.', $data[0]->remark);
+        $this->assertEquals('Pictures', $data[1]->description);
+        $this->assertEquals('Please add more pictures.', $data[1]->remark);
+    }
+
+    /**
+     * Every remark is exported, even when criteria share a description or have no level selected.
+     */
+    public function test_export_keeps_every_remark(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $module = $this->getDataGenerator()->create_module('assign', ['course' => $course]);
+        $modulecontext = context_module::instance($module->cmid);
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        $controller = $this->get_test_matrix($modulecontext, 'assign', 'submissions');
+        $DB->set_field('gradingform_matrix_criteria', 'description', 'Same');
+        $criteria = $controller->get_definition(true)->matrix_criteria;
+        [$first, $second] = array_keys($criteria);
+
+        $instance = $controller->create_instance($user->id, 1);
+        $instance->update(['criteria' => [
+            $first => ['levelid' => array_key_first($criteria[$first]['levels']), 'remark' => 'With level'],
+            $second => ['remark' => 'Without level'],
+        ]]);
+        provider::export_gradingform_instance_data($modulecontext, $instance->get_id(), ['Test']);
+        $data = (array) writer::with_context($modulecontext)->get_data(['Test', 'Grading form', $instance->get_id()]);
+
+        $this->assertSame(['With level', 'Without level'], array_column($data, 'remark'));
+        $this->assertNotNull($data[0]->score);
+        $this->assertNull($data[1]->score);
     }
 
     /**

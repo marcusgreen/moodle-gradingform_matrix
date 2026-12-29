@@ -55,7 +55,7 @@ final class filling_validator_test extends \basic_testcase {
     public function test_filter(): void {
         $validator = new filling_validator();
         $this->assertSame(
-            [1 => ['levelid' => 10, 'remark' => 'a'], 2 => ['remark' => 'b']],
+            [1 => ['levelid' => 10, 'remark' => 'a'], 2 => ['levelid' => null, 'remark' => 'b']],
             $validator->filter(self::CRITERIA, ['criteria' => [
                 1 => ['levelid' => 10, 'remark' => 'a'],
                 // Level of another criterion.
@@ -66,10 +66,12 @@ final class filling_validator_test extends \basic_testcase {
         );
         // Incomplete fillings are kept.
         $this->assertSame([2 => ['levelid' => 21]], $validator->filter(self::CRITERIA, ['criteria' => [2 => ['levelid' => 21]]]));
-        $this->assertSame([1 => ['remark' => 'x']], $validator->filter(self::CRITERIA, ['criteria' => [
+        $this->assertSame([1 => ['levelid' => null, 'remark' => 'x']], $validator->filter(self::CRITERIA, ['criteria' => [
             1 => ['levelid' => ['10'], 'remark' => 'x'],
             2 => 'not an array',
         ]]));
+        // The grader panel submits an empty level for "Not set".
+        $this->assertSame([1 => ['levelid' => null]], $validator->filter(self::CRITERIA, ['criteria' => [1 => ['levelid' => '']]]));
         $this->assertSame([], $validator->filter(self::CRITERIA, []));
         $this->assertSame([], $validator->filter(self::CRITERIA, ['criteria' => 'x']));
     }
