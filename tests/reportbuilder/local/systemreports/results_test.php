@@ -393,23 +393,38 @@ final class results_test extends \advanced_testcase {
      * Sorting, filtering and paging reload the table with a web service, which sets up the page after the report.
      */
     public function test_reload_with_web_service(): void {
-        global $PAGE;
         $controller = $this->create_controller();
         foreach (['Amy' => 0, 'Bob' => 2] as $name => $score) {
             $this->grade($controller, $this->assign_item($name, 'Badger'), ['**Spelling**' => $score, 'Layout' => 1]);
         }
-        $report = $this->report($controller);
-        $reportid = (int)$report->get_report_persistent()->get('id');
-        // Column aliases depend on the order of the active columns.
-        $total = $report->get_active_columns()['result:total']->get_column_alias();
+        $reportid = (int)$this->report($controller)->get_report_persistent()->get('id');
+
+        $html = $this->reload($reportid, []);
+        $this->assertStringContainsString('Spelling: level', $html);
+        $this->assertLessThan(strpos($html, 'Bob Badger'), strpos($html, 'Amy Badger'));
+
+        // The number in a column's alias differs between Moodle versions, so read it from the page.
+        $this->assertSame(1, preg_match('/data-sortby="(c\d+_total)"/', $html, $matches));
+        $html = $this->reload($reportid, [['sortby' => $matches[1], 'sortorder' => SORT_DESC]]);
+        $this->assertLessThan(strpos($html, 'Amy Badger'), strpos($html, 'Bob Badger'));
+    }
+
+    /**
+     * Reloads the table as the browser does.
+     *
+     * @param int $reportid
+     * @param array $sortdata
+     * @return string HTML
+     */
+    private function reload(int $reportid, array $sortdata): string {
+        global $PAGE;
         manager::reset_caches();
         $PAGE = new \moodle_page();
-
         $result = \core_table\external\dynamic\get::execute(
             'core_reportbuilder',
             'system_report_table',
             'system-report-table-' . $reportid,
-            [['sortby' => $total, 'sortorder' => SORT_DESC]],
+            $sortdata,
             [
                 ['name' => 'reportid', 'jointype' => 1, 'values' => [$reportid]],
                 ['name' => 'parameters', 'jointype' => 1, 'values' => ['[]']],
@@ -422,8 +437,7 @@ final class results_test extends \advanced_testcase {
             [],
             false
         );
-        $this->assertStringContainsString('Spelling: level', $result['html']);
-        $this->assertLessThan(strpos($result['html'], 'Amy Badger'), strpos($result['html'], 'Bob Badger'));
+        return $result['html'];
     }
 
     /**

@@ -324,7 +324,9 @@ class results extends system_report {
     }
 
     /**
-     * Creates and adds a column about the grading.
+     * Creates and adds a column about the grading, not sortable unless the caller changes that.
+     *
+     * Columns are sortable by default from Moodle 5.3, and not before.
      *
      * @param string $name
      * @param lang_string $title
@@ -332,7 +334,7 @@ class results extends system_report {
      * @return column
      */
     private function add_result_column(string $name, lang_string $title, int $type = column::TYPE_TEXT): column {
-        return $this->add_column(new column($name, $title, self::ENTITY))->set_type($type);
+        return $this->add_column(new column($name, $title, self::ENTITY))->set_type($type)->set_is_sortable(false);
     }
 
     /**
