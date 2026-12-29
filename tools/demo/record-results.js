@@ -1,6 +1,6 @@
 // Records a demonstration video of downloading each criterion's results from a matrix.
 //
-// The teacher opens the grading form's editing page, selects Download results, chooses CSV and
+// The teacher opens the grading form's editing page, selects View results, chooses CSV and
 // downloads the file. The file's contents are then shown as a table over the page, because a
 // download isn't visible in the browser: one row per student, with the level, points and remark
 // for each criterion, the total and the grade.
@@ -22,7 +22,7 @@ const {
 
 const STEPS = [
   'Open the grading form',
-  'Download results',
+  'View results',
   'Choose a file format',
   'What the file holds',
 ];
@@ -180,20 +180,20 @@ async function record(page) {
   await pause(page, 1500);
   await clickAndLoad(page, page.getByText('Edit the current form definition'));
 
-  // Step 2: the Download results button.
-  await caption(page, 'Above the form, next to <b>Export</b>, is <b>Download results</b>. ' +
+  // Step 2: the View results button.
+  await caption(page, 'Above the form, next to <b>Export</b>, is <b>View results</b>. ' +
     'It appears once the form is saved, for anyone who can view all grades.', 2, 'low');
   await highlight(page, '.gradingform_matrix-importexport a[href*="results.php"]');
   await pause(page, 5000);
   await unhighlight(page);
-  await clickAndLoad(page, page.getByRole('link', { name: 'Download results' }));
+  await clickAndLoad(page, page.getByRole('link', { name: 'View results' }));
 
   // Step 3: the results page and its file formats.
-  await caption(page, 'The download holds everyone\'s <b>current</b> grade. Drafts and earlier grades are left out.', 3,
+  await caption(page, 'The table shows everyone\'s <b>current</b> grade. Drafts and earlier grades are left out.', 3,
     'low');
   await pause(page, 4500);
   const select = page.locator('select[name="dataformat"]');
-  await caption(page, 'Choose a file format: CSV, Excel, OpenDocument, HTML, JSON or PDF. ' +
+  await caption(page, 'To get a file, choose a format above the table: CSV, Excel, OpenDocument, HTML, JSON or PDF. ' +
     'Here: <b>CSV</b>, to open in a spreadsheet.', 3, 'low');
   await highlight(page, 'select[name="dataformat"]');
   await click(page, select);
@@ -234,7 +234,7 @@ async function record(page) {
   // Closing card.
   await card(page, `
     <h1>Every criterion, not just the final grade</h1>
-    <p>Download results gives one row per student with the level, points and remark for each criterion, in any
+    <p>The results give one row per student with the level, points and remark for each criterion, in any
       format Moodle can export. Use it for moderation, external examiners, or records your department keeps.</p>`, 7000);
 }
 

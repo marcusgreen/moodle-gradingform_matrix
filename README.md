@@ -63,13 +63,13 @@ levels are worth points (see `docs/complaints.md`, item 1).
 - `classes/local/framework/level_sum_calculator.php` — `lowest_grade_fraction()`
 - `amd/src/local/scoremapping.js` — live updates (repeats the calculation)
 
-### 5. Per-criterion results download
-`results.php`, linked from the editor as **Download results**, downloads one row per graded
-item with the level, points and remark for each criterion, through core `dataformat`. Core
+### 5. Per-criterion results
+`results.php`, linked from the editor as **View results**, shows and downloads one row per graded
+item with the level, points and remark for each criterion, as a Report Builder table with sorting and filters. Core
 grade exports hold only the final grade (see `docs/complaints.md`, item 11).
-- `classes/local/framework/results_exporter.php` — columns and rows
+- `classes/reportbuilder/local/systemreports/results.php` — columns, filters and query
+- `classes/local/results_download.php` — the file, in any core data format
 - `classes/local/framework/item_resolver.php` — item id → user (assign, forum)
-- `classes/local/framework/filling_repository.php` — `load_for_instances()`
 
 ### 6. Import criteria from a spreadsheet
 The Import page also takes `.csv`, `.xlsx` and `.ods`: one row per criterion, then a definition

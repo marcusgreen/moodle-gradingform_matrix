@@ -70,14 +70,13 @@ The logic that used to live in `lib.php` has been moved into classes with one jo
 | Class | Job | Reuse notes |
 |---|---|---|
 | `criteria_repository` | Loads and saves a definition's criteria and levels | Table names are passed to the constructor, so it works with any method's tables, including short names such as `gradingform_rubric_ranges_c` |
-| `filling_repository` | Loads, saves, copies and deletes fillings (one per criterion). `load_for_instances()` loads many instances in one query | Same: you pass the table name |
+| `filling_repository` | Loads, saves, copies and deletes fillings (one per criterion) | Same: you pass the table name |
 | `grade_calculator` (interface) | Turns a set of fillings into a grade | Must be pure: no database access, formatting or plugin lookups |
 | `level_sum_calculator` | The rubric calculation: sums level scores and scales the total, with `lockzeropoints`. `lowest_grade_fraction()` gives the share of the maximum grade the lowest possible total earns, for the editor's summary | Default `grade_calculator` for level-based methods |
 | `definition_diff` | Compares a stored definition with editor data and reports how much it changed | Pure: no database access |
 | `change_summary`, `change_level` | The result of `definition_diff`: which kinds of change were found (none, minor, major…) | `change_level` uses the integers the editor and regrade confirmation already use |
 | `filling_validator` | Checks a submission on the server for both the form and the web services (`is_complete()`, `is_empty()`) | Use one validator for both paths so the UI can't be bypassed |
 | `definition_exporter` | Writes a level-based definition as JSON, with description images embedded as base64 | Works for any method; nothing matrix-specific |
-| `results_exporter` | Builds the per-criterion results download: one row per graded item with the level, points and remark for each criterion, the total and the grade as a % of the maximum | Level-based; text goes through a closure, so a method picks its own text format. Score-based methods override `columns()` and `criteria_cells()` |
 | `item_resolver` | Matches graded items to users, and says which of them the current user may see and whether by name. Core stores an item id whose meaning depends on the activity (`assign_grades.id`, `forum_grades.id`) | Add an activity by extending `TABLES` in a subclass. Unknown areas are listed by item id |
 | `definition_importer` | Reads that JSON back, or criteria from spreadsheet rows (`from_rows()`), and checks their structure only | Content rules are left to the method's own editor, so each method keeps its own rules |
 | `spreadsheet_reader` | Reads the cells of a CSV file (comma, semicolon or tab; UTF-8 or Windows-1252) or the first sheet of an .xlsx or .ods file, with core's PhpSpreadsheet | Values only: formulas aren't calculated, their saved results are used. Size limits are constructor arguments. No `.xls`: Moodle's PhpSpreadsheet has no reader for it |
@@ -157,9 +156,10 @@ footer from MDL-87575 (guarded with `method_exists()` so it still runs on 5.2) a
 dark-mode row colour from MDL-68037. A method built on this code gets those fixes without
 having to find them itself.
 
-### Per-criterion results download
+### Per-criterion results
 
-`results.php` (needs `moodle/grade:viewall`) downloads the results through core
+`results.php` (needs `moodle/grade:viewall`) shows the results as a Report Builder system report,
+`classes/reportbuilder/local/systemreports/results.php`, and downloads them through core
 `\core\dataformat`, so every installed format (CSV, Excel, ODS, …) works. The editing page links
 to it. Core grade exports hold only the final grade, which is complaint #11 in
 `docs/complaints.md`.
@@ -169,14 +169,26 @@ to it. Core grade exports hold only the final grade, which is complaint #11 in
 - The grade is a percentage of the maximum grade, because core doesn't store the grade a
   form gave (`grading_instances.rawgrade` is never written, MDL-31087) and the grade range is
   only set while grading.
-- Identity columns follow the site's `showuseridentity` setting (standard user fields only).
-- The controller wires it up in `results_exporter()` and `item_resolver()`. Criterion and
-  level text go through the renderer's `plain_text()`; remarks go through `remark_plain_text()`,
-  because they are typed as plain text.
+- Identity columns and filters come from core's `user` entity, so they follow the site's
+  `showuseridentity` setting, custom profile fields included.
+- **The report is not downloadable in core's sense, on purpose.** Core's `/reportbuilder/download.php`
+  decodes each cell and then removes anything that looks like a tag, so a remark such as
+  "Use a <section> tag" would lose a word. `classes/local/results_download.php` reads the same
+  table and converts the cells itself. It also means that core shows no second download selector
+  below the table.
+- The report's `itemid` is the grading area id. Core keeps saved filters for each report record, and
+  one report instance for each user in a request whatever its parameters, so areas must not share
+  a record. `results.php` sets the parameter `forfile` when it creates the report for a download:
+  numbers then stay numbers.
+- Column titles and cells are HTML, so text is escaped with `s()`: criterion and level text after the
+  renderer's `plain_text()`, remarks through `remark_html()`, or `remark_plain_text()` in a file.
+- Each criterion needs one join. MySQL and MariaDB allow 61 tables in a query, so a form can have
+  about 55 criteria before the page fails.
 - `item_resolver` also decides what the current user may see: `anonymous()` hides names and
   identity fields while an assignment's submissions are anonymous (unless the user has
   `mod/assign:viewblinddetails`), and `visible_user_ids()` limits rows to the user's own groups
-  with separate groups.
+  with separate groups. The report applies both in `initialise()`, so they also hold when the
+  table is reloaded with AJAX.
 
 ### Import and export
 
@@ -210,7 +222,7 @@ criteria and levels as Markdown in `renderer.php` (`criterion_context()`, `level
 the purifier keeps multilang spans (`purify_html()` in `lib/weblib.php`).
 
 - `renderer::plain_text()` formats and then strips the HTML, for accessible names,
-  `data-criterion` and the results download, so these follow the reader's language too.
+  `data-criterion` and the results, so these follow the reader's language too.
 - `renderer::remark_html()` escapes a remark and keeps its line breaks, then runs filters
   (FORMAT_HTML). Markers type remarks in a plain textarea, so this keeps the rubric's
   "shows as typed" behaviour while letting `{mlang}` and similar filters work.
@@ -218,7 +230,7 @@ the purifier keeps multilang spans (`purify_html()` in `lib/weblib.php`).
   `export.php` and `results.php` filenames. The exported JSON stays raw.
 - The grading panel (`fetch.php` `get_formatted_text()`) and the editor's live preview
   (`classes/external/render_text.php`) already format with filters.
-- Tests: `tests/renderer_test.php`, `results_exporter_test::test_columns_show_the_current_language()`,
+- Tests: `tests/renderer_test.php`, `results_test::test_columns_show_the_current_language()`,
   `tests/behat/multilang.feature`. Plan: `docs/multilang-filter-plan.md`.
 
 ## Building a new grading method on this code
@@ -276,7 +288,8 @@ lib.php                    Controller and instance (adapters over core)
 renderer.php               HTML for all display modes
 edit.php, edit_form.php, matrixeditor.php  Editor
 import.php, export.php     JSON import and export
-results.php                Per-criterion results download
+results.php                Per-criterion results: table and download
+classes/reportbuilder/     The results report
 amd/src/                   matrix.js (grading), matrixeditor.js (editor),
                            local/scoremapping.js (editor's score-to-grade summary)
 backup/moodle2/            Backup and restore

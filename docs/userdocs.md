@@ -212,21 +212,25 @@ change after the form is made. With a scale, the result is rounded to a scale it
 summary is hidden while it can't be worked out, for example while every level has the same
 points.
 
-### 8. Download each criterion's results
+### 8. See and download each criterion's results
 
-The editing page has a **Download results** button. Choose a file format (for example CSV
-or Excel) and select **Download**. You get one row for each person graded with the form:
+The editing page has a **View results** button. It opens a table with one row for each person
+graded with the form:
 
 - their name and the identity fields your site shows, such as email address
 - who graded them, when, and whether the grade needs regrading after a change to the form
 - for each criterion: the level chosen, its points and the remark
 - the total points, and the grade as a percentage of the activity's maximum grade
 
+Select a column heading to sort, or **Filters** to show only some people, or only grades that need
+regrading. To get a file, choose a format above the table (for example CSV or Excel) and select
+**Download**. The file has the same columns, filters and order as the table, and all its pages.
+
 Only each person's current grade is included, not drafts or earlier grades. Rubric has no
 way to do this: Moodle's grade export gives only the final grade.
 
 If the assignment uses anonymous submissions, people are listed as "Participant 12" until
-identities are revealed. With separate groups, you only get the results of your own groups,
+identities are revealed, and can't be sorted or filtered by name. With separate groups, you only get the results of your own groups,
 unless you can access all groups.
 
 You need permission to view all grades (`moodle/grade:viewall`). This works for assignments
@@ -244,7 +248,7 @@ level in several languages, and each person sees their own:
 The `{mlang en}Spelling{mlang}{mlang de}Rechtschreibung{mlang}` syntax of the separate
 Multi-Language Content (v2) filter works too. This applies wherever the form is read:
 criteria, levels and the form's description when grading, previewing and viewing feedback,
-the names screen readers announce, the column headings and cells of a results download, and
+the names screen readers announce, the column headings and cells of the results, and
 the name of a downloaded file.
 
 - The editor shows every language, so you can edit them all. The formatted preview below each

@@ -39,7 +39,6 @@ use gradingform_matrix\local\framework\filling_validator;
 use gradingform_matrix\local\framework\grade_calculator;
 use gradingform_matrix\local\framework\item_resolver;
 use gradingform_matrix\local\framework\level_sum_calculator;
-use gradingform_matrix\local\framework\results_exporter;
 use gradingform_matrix\local\framework\spreadsheet_reader;
 
 defined('MOODLE_INTERNAL') || die();
@@ -264,29 +263,6 @@ class gradingform_matrix_controller extends gradingform_controller {
         $name = format_string($this->get_definition()->name, true, ['context' => $this->get_context()]);
         $name = trim(html_entity_decode(strip_tags($name), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         return core_text::substr($name, 0, 100) ?: 'gradingform';
-    }
-
-    /**
-     * Returns the exporter for the per-criterion grading results.
-     *
-     * The form must be defined.
-     *
-     * @return results_exporter
-     */
-    public function results_exporter(): results_exporter {
-        global $PAGE;
-        $renderer = $PAGE->get_renderer('gradingform_matrix');
-        $totext = fn(string $text, $format = null): string =>
-            $renderer->plain_text($text, \gradingform_matrix_renderer::text_format($format));
-        return new results_exporter(
-            $this->get_definition()->matrix_criteria,
-            $this->get_options(),
-            $this->grade_calculator(),
-            $this->filling_repository(),
-            $totext,
-            $renderer->remark_plain_text(...),
-            'gradingform_matrix'
-        );
     }
 
     /**

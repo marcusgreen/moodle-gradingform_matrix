@@ -225,12 +225,12 @@ needing per-criterion records rely on third-party reports.
 - Component grades export (`report_componentgrades`), pauln:
   https://github.com/pauln/moodle-report_componentgrades
 
-**Matrix (November 2026):** **Download results** on the editing page downloads one row per
+**Matrix (November 2026):** **View results** on the editing page shows and downloads one row per
 graded person with the level, points and remark for each criterion, the total and the grade
 as a percentage, in any core data format. Assign and forum items are matched to users. Code:
-`results.php`, `classes/local/framework/results_exporter.php`,
+`results.php`, `classes/reportbuilder/local/systemreports/results.php`,
 `classes/local/framework/item_resolver.php`. Tests:
-`tests/local/framework/results_exporter_test.php`, `tests/behat/download_results.feature`.
+`tests/reportbuilder/local/systemreports/results_test.php`, `tests/behat/view_results.feature`.
 
 ## 12. Scales and negative scores
 
