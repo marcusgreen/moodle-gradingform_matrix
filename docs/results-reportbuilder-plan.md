@@ -4,7 +4,17 @@
 
 # Plan: show grading results with Report Builder
 
-**Status:** planned, not implemented. One decision is open (see *Download at the top*).
+**Status:** built in December 2026. `docs/devdocs.md` (*Per-criterion results*) describes the result. It differs
+from this plan in these ways:
+
+- **Download:** top only, and by `results.php` itself instead of core's `download.php`, which removes text such as
+  "<section>" from remarks. The report is not marked as downloadable, so core shows no selector and no CSS is needed.
+- **Privacy:** the report hides names, identity fields and their filters while submissions are anonymous, and
+  limits rows with separate groups. The plan was written before those rules.
+- **Joins:** one for each criterion instead of two, so about 55 criteria. Level text comes from the loaded definition.
+- **Entity:** no `grading_result` entity; the report's own columns need only a name (`annotate_entity()`).
+- **Area:** the report's `itemid`, not a parameter.
+- **Demo video:** the script's texts are updated, but the video has not been recorded again.
 
 The current results feature (`results.php`, `results_exporter`) offers only a download: the
 teacher picks a format and gets a file. This plan replaces it with a core Report Builder

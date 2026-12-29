@@ -1,8 +1,8 @@
 @gradingform @gradingform_matrix @javascript
-Feature: Download per-criterion grading results
+Feature: View and download per-criterion grading results
   In order to keep records of how each criterion was marked
   As a teacher
-  I need to download the level, points and remark for each criterion
+  I need to see and download the level, points and remark for each criterion
 
   Background:
     Given the following "users" exist:
@@ -37,8 +37,16 @@ Feature: Download per-criterion grading results
       | Criterion 2 | 0 |           |
     And I save the advanced grading form
     When I go to "Test assignment 1" advanced grading definition page
-    And I click on "Download results" "link"
+    And I click on "View results" "link"
     Then "Grading results" "heading" should exist
-    And I should see "Download the current grade of everyone graded with this form"
-    And "Download" "button" should exist
+    And I should see "The current grade of everyone graded with this form"
+    And the following should exist in the "reportbuilder-table" table:
+      | First name | Criterion 1: level | Criterion 1: points | Criterion 1: remark | Criterion 2: level | Total points | Grade (% of maximum) |
+      | Student 1  | Level 12           | 1                   | Well done           | Level 21           | 1            | 50                   |
+    And "Download" "button" should appear before ".reportbuilder-table" "css_element"
+    # Core's own download, below the table, would lose text from remarks.
+    And "form[action*='reportbuilder/download.php']" "css_element" should not exist
     And I should not see "can't be matched to users"
+    # Sorting reloads the table with AJAX.
+    And I click on "Total points" "link" in the "reportbuilder-table" "table"
+    And I should see "Well done" in the "reportbuilder-table" "table"

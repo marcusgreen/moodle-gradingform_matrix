@@ -15,12 +15,16 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Downloads the grading results with the level, points and remark for each criterion.
+ * Shows the grading results, and downloads them, with the level, points and remark for each criterion.
  *
  * @package    gradingform_matrix
  * @copyright  2026 Marcus Green
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
+use core_reportbuilder\system_report_factory;
+use gradingform_matrix\local\results_download;
+use gradingform_matrix\reportbuilder\local\systemreports\results;
 
 require_once(__DIR__ . '/../../../../config.php');
 require_once(__DIR__ . '/lib.php');
@@ -41,23 +45,18 @@ if (!$controller->is_form_defined()) {
     throw new moodle_exception('exportnothing', 'gradingform_matrix');
 }
 
-$exporter = $controller->results_exporter();
-$resolver = $controller->item_resolver();
-$identityfields = $resolver->anonymous() ? [] : \core_user\fields::get_identity_fields($context, false);
+$url = new moodle_url('/grade/grading/form/matrix/results.php', ['areaid' => $areaid]);
+$PAGE->set_url($url);
+
+$parameters = $dataformat === '' ? [] : ['forfile' => 1];
+$report = system_report_factory::create(results::class, $context, 'gradingform_matrix', '', $areaid, $parameters);
 
 if ($dataformat !== '') {
     $filename = clean_filename($controller->get_download_name() . ' ' . get_string('results', 'gradingform_matrix'));
-    \core\dataformat::download_data(
-        $filename,
-        $dataformat,
-        $exporter->columns($identityfields, !$resolver->supported()),
-        $exporter->rows($controller->get_definition()->id, $resolver, $identityfields)
-    );
+    (new results_download($report, $dataformat))->send($filename);
     die();
 }
 
-$url = new moodle_url('/grade/grading/form/matrix/results.php', ['areaid' => $areaid]);
-$PAGE->set_url($url);
 $PAGE->set_title(get_string('results', 'gradingform_matrix'));
 $PAGE->set_heading($course->fullname);
 $PAGE->navbar->add(get_string('results', 'gradingform_matrix'));
@@ -65,9 +64,10 @@ $PAGE->navbar->add(get_string('results', 'gradingform_matrix'));
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('results', 'gradingform_matrix'));
 echo html_writer::tag('p', get_string('resultsintro', 'gradingform_matrix'));
-if (!$resolver->supported()) {
+if (!$controller->item_resolver()->supported()) {
     echo $OUTPUT->notification(get_string('resultsunsupported', 'gradingform_matrix'), 'info');
 }
 echo $OUTPUT->download_dataformat_selector(get_string('downloadas', 'table'), $url, 'dataformat', ['areaid' => $areaid]);
+echo $report->output();
 echo $OUTPUT->single_button($manager->get_management_url(), get_string('back'), 'get');
 echo $OUTPUT->footer();

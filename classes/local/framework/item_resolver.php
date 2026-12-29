@@ -35,6 +35,9 @@ class item_resolver {
         'mod_forum/forum' => 'forum_grades',
     ];
 
+    /** @var \stdClass|null|false the activity, null if there is none, false until loaded */
+    private \stdClass|null|false $cm = false;
+
     /**
      * Constructor.
      *
@@ -62,19 +65,15 @@ class item_resolver {
     }
 
     /**
-     * Returns the user each item belongs to.
+     * Returns the join to the table that holds the user each item belongs to, in its userid field.
      *
-     * @param int[] $itemids
-     * @return int[] item id => user id; items that are not found, or a whole unsupported area, are left out
+     * @param string $itemfield SQL of the item id
+     * @param string $alias alias for the joined table
+     * @return string|null null for an unsupported area
      */
-    public function user_ids(array $itemids): array {
-        global $DB;
+    public function grade_join(string $itemfield, string $alias): ?string {
         $table = $this->table();
-        if ($table === null || !$itemids) {
-            return [];
-        }
-        [$insql, $params] = $DB->get_in_or_equal($itemids);
-        return array_map('intval', $DB->get_records_select_menu($table, "id $insql", $params, '', 'id, userid'));
+        return $table === null ? null : "LEFT JOIN {{$table}} {$alias} ON {$alias}.id = {$itemfield}";
     }
 
     /**
@@ -139,10 +138,12 @@ class item_resolver {
      * @return \stdClass|null null when the area is not in an activity
      */
     protected function course_module(): ?\stdClass {
-        if ($this->context->contextlevel != CONTEXT_MODULE) {
-            return null;
+        if ($this->cm === false) {
+            $this->cm = $this->context->contextlevel == CONTEXT_MODULE
+                ? get_coursemodule_from_id('', $this->context->instanceid, 0, false, MUST_EXIST)
+                : null;
         }
-        return get_coursemodule_from_id('', $this->context->instanceid, 0, false, MUST_EXIST);
+        return $this->cm;
     }
 
     /**

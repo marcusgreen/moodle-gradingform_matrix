@@ -109,13 +109,32 @@ class level_sum_calculator implements grade_calculator {
         array $options,
         bool $allowdecimals
     ): float|int {
-        $bounds = self::score_bounds($criteria);
+        $score = self::total_score($criteria, $fillings);
+        return self::scale_score($score, self::score_bounds($criteria), $graderange, $options, $allowdecimals);
+    }
+
+    /**
+     * Scales a total score to the grade range.
+     *
+     * @param float $score from {@see self::total_score()}
+     * @param array $bounds from {@see self::score_bounds()}
+     * @param array $graderange grade values allowed by the activity
+     * @param array $options definition options; uses 'lockzeropoints'
+     * @param bool $allowdecimals whether the grade may have decimals
+     * @return float|int the grade, or -1 if no grade can be calculated
+     */
+    public static function scale_score(
+        float $score,
+        array $bounds,
+        array $graderange,
+        array $options,
+        bool $allowdecimals
+    ): float|int {
         if ($bounds['maxscore'] <= $bounds['minscore'] || empty($graderange)) {
             return -1;
         }
         $mingrade = min($graderange);
         $maxgrade = max($graderange);
-        $score = self::total_score($criteria, $fillings);
 
         if (!empty($options['lockzeropoints'])) {
             if ($bounds['maxscore'] <= 0) {

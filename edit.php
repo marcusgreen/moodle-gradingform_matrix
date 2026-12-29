@@ -100,7 +100,7 @@ if ($controller->is_form_defined()) {
 }
 if ($controller->is_form_defined() && has_capability('moodle/grade:viewall', $context)) {
     $actions[] = [
-        'label' => get_string('resultsdownload', 'gradingform_matrix'),
+        'label' => get_string('resultsview', 'gradingform_matrix'),
         'style' => 'btn-secondary',
         'url' => (new moodle_url('/grade/grading/form/matrix/results.php', ['areaid' => $areaid]))->out(false),
     ];
