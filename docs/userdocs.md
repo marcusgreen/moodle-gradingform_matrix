@@ -214,8 +214,8 @@ points.
 
 ### 8. See and download each criterion's results
 
-The editing page has a **View results** button. It opens a table with one row for each person
-graded with the form:
+Select **Grading results** in the activity's menu (it may be under **More**), or **View results** on
+the form's editing page. A table opens with one row for each person graded with the form:
 
 - their name and the identity fields your site shows, such as email address
 - who graded them, when, and whether the grade needs regrading after a change to the form

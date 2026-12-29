@@ -161,9 +161,13 @@ having to find them itself.
 `results.php` (needs `moodle/grade:viewall`) shows the results as a Report Builder system report,
 `classes/reportbuilder/local/systemreports/results.php`, and downloads them through core
 `\core\dataformat`, so every installed format (CSV, Excel, ODS, …) works. The editing page links
-to it. Core grade exports hold only the final grade, which is complaint #11 in
+to it, and so does the activity's menu. Core grade exports hold only the final grade, which is complaint #11 in
 `docs/complaints.md`.
 
+- The menu link comes from `classes/hook_callbacks.php`, on core's `before_http_headers` hook. Core lets
+  only report plugins add to an activity's menu (`extend_navigation_module`), and its
+  `secondary_extend` hook runs on course pages only. Non-editing teachers need this link, because they
+  can view grades but can't open the editing page.
 - Only the instance that counts is listed: active, or waiting for a regrade. Drafts and
   history are left out.
 - The grade is a percentage of the maximum grade, because core doesn't store the grade a

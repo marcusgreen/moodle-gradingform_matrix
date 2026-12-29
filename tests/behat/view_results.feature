@@ -8,6 +8,7 @@ Feature: View and download per-criterion grading results
     Given the following "users" exist:
       | username | firstname | lastname | email                |
       | teacher1 | Teacher   | 1        | teacher1@example.com |
+      | marker1  | Marker    | 1        | marker1@example.com  |
       | student1 | Student   | 1        | student1@example.com |
     And the following "courses" exist:
       | fullname | shortname | format |
@@ -15,6 +16,7 @@ Feature: View and download per-criterion grading results
     And the following "course enrolments" exist:
       | user     | course | role           |
       | teacher1 | C1     | editingteacher |
+      | marker1  | C1     | teacher        |
       | student1 | C1     | student        |
     And the following "activities" exist:
       | activity | name              | intro | course | idnumber | advancedgradingmethod_submissions |
@@ -50,3 +52,11 @@ Feature: View and download per-criterion grading results
     # Sorting reloads the table with AJAX.
     And I click on "Total points" "link" in the "reportbuilder-table" "table"
     And I should see "Well done" in the "reportbuilder-table" "table"
+    # Non-editing teachers can't open the editing page, but the activity's menu has a link too.
+    And I am on the "Test assignment 1" "assign activity" page logged in as "marker1"
+    And I navigate to "Grading results" in current page administration
+    And I should see "Well done" in the "reportbuilder-table" "table"
+    And "Grading results" "text" should exist in the ".breadcrumb" "css_element"
+    And "(//ol[contains(@class, 'breadcrumb')]//li[contains(., 'Grading results')])[2]" "xpath_element" should not exist
+    And I am on the "Test assignment 1" "assign activity" page logged in as "student1"
+    And I should not see "Grading results"
