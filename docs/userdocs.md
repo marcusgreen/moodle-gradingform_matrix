@@ -234,6 +234,11 @@ If markers are allocated to students, markers only get their own ungraded studen
 
 If the activity has groups, there is a **Groups** column, and you can filter by group.
 
+The names stay in place when you scroll the table sideways. If it is too wide, select **Choose columns** above it, untick what you don't need and select
+**Save changes**. **Level**, **Points** and **Remark** each apply to every criterion. The name is always shown.
+Your choice is remembered for all your Matrix results, also applies to downloads, and changes nothing for other
+people. You can still filter by a column you have hidden.
+
 Only each person's current grade is included, not drafts or earlier grades. Rubric has no
 way to do this: Moodle's grade export gives only the final grade.
 

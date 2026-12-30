@@ -73,6 +73,19 @@ Feature: View and download per-criterion grading results
     And I should not see "Student 1" in the "reportbuilder-table" "table"
     And I click on "Reset all" "button" in the "[data-region='report-filters']" "css_element"
     And I should see "Student 1" in the "reportbuilder-table" "table"
+    # Closes the panel, which covers part of the table.
+    And I click on "Filters" "button"
+    # Sorted by a column that is then hidden.
+    And I click on "Total points" "link" in the "reportbuilder-table" "table"
+    And I click on "Choose columns" "button"
+    And I set the following fields to these values:
+      | Level for each criterion | 0 |
+      | Total points             | 0 |
+    And I press "Save changes"
+    And "Criterion 1: points" "link" should exist in the "reportbuilder-table" "table"
+    And I should see "Well done" in the "reportbuilder-table" "table"
+    And I should not see "Criterion 1: level" in the "reportbuilder-table" "table"
+    And I should not see "Total points" in the "reportbuilder-table" "table"
     And I press "Hide ungraded students"
     And I should see "Student 1" in the "reportbuilder-table" "table"
     And I should not see "Student 2" in the "reportbuilder-table" "table"

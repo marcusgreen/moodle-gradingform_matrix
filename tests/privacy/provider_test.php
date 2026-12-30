@@ -27,6 +27,7 @@ namespace gradingform_matrix\privacy;
 
 use core_privacy\tests\provider_testcase;
 use core_privacy\local\request\writer;
+use gradingform_matrix\local\results_columns;
 use gradingform_matrix\privacy\provider;
 use gradingform_matrix_controller;
 use context_module;
@@ -39,6 +40,20 @@ use context_module;
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(provider::class)]
 final class provider_test extends provider_testcase {
+    public function test_export_user_preferences(): void {
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        provider::export_user_preferences($user->id);
+        $writer = writer::with_context(\context_system::instance());
+        $this->assertFalse($writer->has_any_data());
+
+        results_columns::save(['level', 'total'], ['total']);
+        provider::export_user_preferences($user->id);
+        $preferences = $writer->get_user_preferences('gradingform_matrix');
+        $this->assertSame('level', $preferences->{results_columns::PREFERENCE}->value);
+    }
+
     /**
      * Test the export of matrix data.
      */

@@ -23,6 +23,8 @@
  */
 
 use core_reportbuilder\system_report_factory;
+use gradingform_matrix\form\results_columns_form;
+use gradingform_matrix\local\results_columns;
 use gradingform_matrix\local\results_download;
 use gradingform_matrix\reportbuilder\local\systemreports\results;
 
@@ -63,6 +65,14 @@ if ($dataformat !== '') {
     die();
 }
 
+$columnsform = new results_columns_form($url->out(false), ['kinds' => $report->column_kinds()]);
+$columnsform->set_data(['areaid' => $areaid, 'ungraded' => $ungraded]);
+$shown = $columnsform->get_shown();
+if ($shown !== null) {
+    results_columns::save($report->column_kinds(), $shown);
+    redirect(new moodle_url($url, ['ungraded' => $ungraded]));
+}
+
 $PAGE->set_title(get_string('results', 'gradingform_matrix'));
 $PAGE->set_heading($course->fullname);
 if ($manager->get_active_method() !== 'matrix') {
@@ -76,22 +86,33 @@ echo html_writer::tag('p', get_string('resultsintro', 'gradingform_matrix'));
 if (!$resolver->supported()) {
     echo $OUTPUT->notification(get_string('resultsunsupported', 'gradingform_matrix'), 'info');
 }
+if ($large) {
+    echo $OUTPUT->notification(get_string('resultsungradedlarge', 'gradingform_matrix', results::UNGRADED_LIMIT), 'info');
+}
+echo html_writer::start_div('d-flex flex-wrap align-items-center gap-2 mb-2');
 if ($resolver->has_participants()) {
-    if ($large) {
-        echo $OUTPUT->notification(get_string('resultsungradedlarge', 'gradingform_matrix', results::UNGRADED_LIMIT), 'info');
-    }
     echo $OUTPUT->single_button(
         new moodle_url($url, ['ungraded' => 1 - $ungraded]),
         get_string($ungraded ? 'resultsungradedhide' : 'resultsungradedshow', 'gradingform_matrix'),
         'get'
     );
 }
+echo html_writer::tag('button', get_string('resultscolumns', 'gradingform_matrix'), [
+    'type' => 'button',
+    'class' => 'btn btn-secondary',
+    'data-bs-toggle' => 'collapse',
+    'data-bs-target' => '#gradingform_matrix-columns',
+    'aria-controls' => 'gradingform_matrix-columns',
+    'aria-expanded' => 'false',
+]);
 echo $OUTPUT->download_dataformat_selector(
     get_string('downloadas', 'table'),
     $url,
     'dataformat',
     ['areaid' => $areaid, 'ungraded' => $ungraded]
 );
+echo html_writer::end_div();
+echo html_writer::div($columnsform->render(), 'collapse', ['id' => 'gradingform_matrix-columns']);
 echo $report->output();
 echo $OUTPUT->single_button($manager->get_management_url(), get_string('back'), 'get');
 echo $OUTPUT->footer();

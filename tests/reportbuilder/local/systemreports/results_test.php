@@ -24,6 +24,7 @@ use core_reportbuilder\system_report;
 use core_reportbuilder\system_report_factory;
 use gradingform_instance;
 use gradingform_matrix\local\framework\item_resolver;
+use gradingform_matrix\local\results_columns;
 use gradingform_matrix\local\results_download;
 use gradingform_matrix\reportbuilder\local\filters\group;
 use gradingform_matrix_controller;
@@ -41,6 +42,7 @@ use tests\gradingform_matrix\generator\matrix;
 #[\PHPUnit\Framework\Attributes\CoversClass(results::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(group::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(item_resolver::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(results_columns::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(results_download::class)]
 final class results_test extends \advanced_testcase {
     /** @var \stdClass the assignment */
@@ -380,6 +382,97 @@ final class results_test extends \advanced_testcase {
         $controller = $this->create_controller('mod_assign', 'submissions', 0);
         $columns = (new results_download($this->report($controller, true), 'csv'))->columns();
         $this->assertCount(0, preg_grep('/remark$/', $columns));
+    }
+
+    /**
+     * Returns the column titles in the file for the current user.
+     *
+     * @param gradingform_matrix_controller $controller
+     * @return string[]
+     */
+    protected function titles(gradingform_matrix_controller $controller): array {
+        return array_values((new results_download($this->report($controller, true), 'csv'))->columns());
+    }
+
+    public function test_hidden_columns(): void {
+        global $DB;
+        $this->setUser($this->teacher);
+        $this->getDataGenerator()->enrol_user($this->teacher->id, $this->assign->course, 'editingteacher');
+        $controller = $this->create_controller();
+        $this->grade($controller, $this->assign_item('Amy', 'Aardvark'), ['**Spelling**' => 2, 'Layout' => 1]);
+        $all = $this->titles($controller);
+        $kinds = $this->report($controller)->column_kinds();
+        // The course has no groups.
+        $this->assertSame(array_values(array_diff(results_columns::KINDS, ['groups'])), $kinds);
+
+        results_columns::save($kinds, ['points', 'grade']);
+        $this->assertSame(
+            ['Full name', 'Spelling: points', 'Layout: points', 'Grade (% of maximum)'],
+            $this->titles($controller)
+        );
+        $this->assertSame(['Amy Aardvark', 2.0, 1.0, 75.0], array_values($this->rows($controller)[0]));
+        // Hidden columns are still offered, and can still be filtered by.
+        $this->assertSame($kinds, $this->report($controller)->column_kinds());
+        $this->assertArrayHasKey('result:status', $this->report($controller)->get_filters());
+
+        // Only the name.
+        results_columns::save($kinds, []);
+        $this->assertSame(['Amy Aardvark'], array_values($this->rows($controller)[0]));
+
+        // The choice is the user's own.
+        $this->setAdminUser();
+        $this->assertSame($all, $this->titles($controller));
+
+        $this->setUser($this->teacher);
+        results_columns::save($kinds, $kinds);
+        $this->assertSame($all, $this->titles($controller));
+        $this->assertFalse($DB->record_exists('user_preferences', ['name' => results_columns::PREFERENCE]));
+    }
+
+    /**
+     * Each kind of column can be hidden by itself.
+     */
+    public function test_hide_each_kind(): void {
+        $this->setAdminUser();
+        $this->getDataGenerator()->create_group(['courseid' => $this->assign->course]);
+        $controller = $this->create_controller();
+        $this->grade($controller, $this->assign_item('Amy', 'Aardvark'), ['**Spelling**' => 2, 'Layout' => 1]);
+        $all = $this->titles($controller);
+        $hidden = [
+            'identity' => ['Email address'],
+            'groups' => ['Groups'],
+            'grader' => ['Grader'],
+            'timemodified' => ['Graded on'],
+            'status' => ['Status'],
+            'level' => ['Spelling: level', 'Layout: level'],
+            'points' => ['Spelling: points', 'Layout: points'],
+            'remark' => ['Spelling: remark', 'Layout: remark'],
+            'total' => ['Total points'],
+            'grade' => ['Grade (% of maximum)'],
+        ];
+        $this->assertSame(results_columns::KINDS, array_keys($hidden));
+        foreach ($hidden as $kind => $titles) {
+            $this->assertNotSame('', results_columns::name($kind));
+            results_columns::save(results_columns::KINDS, array_diff(results_columns::KINDS, [$kind]));
+            $this->assertSame(array_values(array_diff($all, $titles)), $this->titles($controller));
+            $this->assertCount(1, $this->rows($controller));
+        }
+    }
+
+    /**
+     * A kind that a form doesn't have keeps its setting when the user chooses columns there.
+     */
+    public function test_choice_keeps_kinds_not_offered(): void {
+        $this->setAdminUser();
+        results_columns::save(results_columns::KINDS, array_diff(results_columns::KINDS, ['remark']));
+        $controller = $this->create_controller('mod_assign', 'submissions', 0);
+        $kinds = $this->report($controller)->column_kinds();
+        $this->assertNotContains('remark', $kinds);
+        results_columns::save($kinds, array_diff($kinds, ['level']));
+        $this->assertSame(['level', 'remark'], results_columns::hidden());
+
+        set_user_preference(results_columns::PREFERENCE, 'nonsense,total');
+        $this->assertSame(['total'], results_columns::hidden());
     }
 
     public function test_rows(): void {
