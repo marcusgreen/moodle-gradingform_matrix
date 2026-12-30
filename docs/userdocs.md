@@ -226,15 +226,24 @@ Select a column heading to sort, or **Filters** to show only some people, or onl
 regrading. To get a file, choose a format above the table (for example CSV or Excel) and select
 **Download**. The file has the same columns, filters and order as the table, and all its pages.
 
+In an assignment, students without a grade from this form are listed too, with the status **Not graded**.
+To see who is left to grade, filter by that status. It doesn't say whether they have submitted. Select
+**Hide ungraded students** to list only graded people. If the assignment has more than 2000 students,
+ungraded ones are hidden until you select **Show ungraded students**. The download follows what you chose.
+If markers are allocated to students, markers only get their own ungraded students.
+
+If the activity has groups, there is a **Groups** column, and you can filter by group.
+
 Only each person's current grade is included, not drafts or earlier grades. Rubric has no
 way to do this: Moodle's grade export gives only the final grade.
 
 If the assignment uses anonymous submissions, people are listed as "Participant 12" until
-identities are revealed, and can't be sorted or filtered by name. With separate groups, you only get the results of your own groups,
+identities are revealed, and can't be sorted or filtered by name. Groups are left out then, because a small group could
+tell who somebody is. With separate groups, you only get the results of your own groups,
 unless you can access all groups.
 
 You need permission to view all grades (`moodle/grade:viewall`). This works for assignments
-and forums. In other activities, people are listed by item ID instead of by name.
+and forums. Forums list graded people only. In other activities, people are listed by item ID instead of by name.
 
 ### 9. Text in several languages
 
