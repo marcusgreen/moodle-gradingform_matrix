@@ -32,6 +32,8 @@ require_once($CFG->dirroot . '/grade/grading/lib.php');
 
 $areaid = required_param('areaid', PARAM_INT);
 $dataformat = optional_param('dataformat', '', PARAM_ALPHA);
+// Whether to list students without a grade too.
+$ungraded = optional_param('ungraded', null, PARAM_BOOL);
 
 $manager = get_grading_manager($areaid);
 
@@ -48,7 +50,11 @@ if (!$controller->is_form_defined()) {
 $url = new moodle_url('/grade/grading/form/matrix/results.php', ['areaid' => $areaid]);
 $PAGE->set_url($url);
 
-$parameters = $dataformat === '' ? [] : ['forfile' => 1];
+$resolver = $controller->item_resolver();
+// In a large course, ungraded students are only listed when asked for.
+$large = $ungraded === null && $resolver->count_participants() > results::UNGRADED_LIMIT;
+$ungraded = (int)($resolver->has_participants() && ($ungraded ?? !$large));
+$parameters = ['ungraded' => $ungraded] + ($dataformat === '' ? [] : ['forfile' => 1]);
 $report = system_report_factory::create(results::class, $context, 'gradingform_matrix', '', $areaid, $parameters);
 
 if ($dataformat !== '') {
@@ -67,10 +73,25 @@ if ($manager->get_active_method() !== 'matrix') {
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('results', 'gradingform_matrix'));
 echo html_writer::tag('p', get_string('resultsintro', 'gradingform_matrix'));
-if (!$controller->item_resolver()->supported()) {
+if (!$resolver->supported()) {
     echo $OUTPUT->notification(get_string('resultsunsupported', 'gradingform_matrix'), 'info');
 }
-echo $OUTPUT->download_dataformat_selector(get_string('downloadas', 'table'), $url, 'dataformat', ['areaid' => $areaid]);
+if ($resolver->has_participants()) {
+    if ($large) {
+        echo $OUTPUT->notification(get_string('resultsungradedlarge', 'gradingform_matrix', results::UNGRADED_LIMIT), 'info');
+    }
+    echo $OUTPUT->single_button(
+        new moodle_url($url, ['ungraded' => 1 - $ungraded]),
+        get_string($ungraded ? 'resultsungradedhide' : 'resultsungradedshow', 'gradingform_matrix'),
+        'get'
+    );
+}
+echo $OUTPUT->download_dataformat_selector(
+    get_string('downloadas', 'table'),
+    $url,
+    'dataformat',
+    ['areaid' => $areaid, 'ungraded' => $ungraded]
+);
 echo $report->output();
 echo $OUTPUT->single_button($manager->get_management_url(), get_string('back'), 'get');
 echo $OUTPUT->footer();

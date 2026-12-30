@@ -25,6 +25,7 @@ use core_reportbuilder\system_report_factory;
 use gradingform_instance;
 use gradingform_matrix\local\framework\item_resolver;
 use gradingform_matrix\local\results_download;
+use gradingform_matrix\reportbuilder\local\filters\group;
 use gradingform_matrix_controller;
 use tests\gradingform_matrix\generator\criterion;
 use tests\gradingform_matrix\generator\matrix;
@@ -38,6 +39,7 @@ use tests\gradingform_matrix\generator\matrix;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(results::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(group::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(item_resolver::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(results_download::class)]
 final class results_test extends \advanced_testcase {
@@ -158,13 +160,18 @@ final class results_test extends \advanced_testcase {
      *
      * @param gradingform_matrix_controller $controller
      * @param bool $forfile
+     * @param bool $ungraded
      * @return system_report
      */
-    protected function report(gradingform_matrix_controller $controller, bool $forfile = false): system_report {
+    protected function report(
+        gradingform_matrix_controller $controller,
+        bool $forfile = false,
+        bool $ungraded = false
+    ): system_report {
         // Core keeps one instance for each user in a request.
         manager::reset_caches();
         $context = $controller->get_context();
-        $params = $forfile ? ['forfile' => 1] : [];
+        $params = ($forfile ? ['forfile' => 1] : []) + ($ungraded ? ['ungraded' => 1] : []);
         $areaid = $controller->get_areaid();
         return system_report_factory::create(results::class, $context, 'gradingform_matrix', '', $areaid, $params);
     }
@@ -173,10 +180,11 @@ final class results_test extends \advanced_testcase {
      * Returns the rows of the results download for the current user, as plain text keyed by column title.
      *
      * @param gradingform_matrix_controller $controller
+     * @param bool $ungraded
      * @return array[]
      */
-    protected function rows(gradingform_matrix_controller $controller): array {
-        $download = new results_download($this->report($controller, true), 'csv');
+    protected function rows(gradingform_matrix_controller $controller, bool $ungraded = false): array {
+        $download = new results_download($this->report($controller, true, $ungraded), 'csv');
         $titles = $download->columns();
         $rows = [];
         foreach ($download->rows() as $row) {
@@ -190,10 +198,174 @@ final class results_test extends \advanced_testcase {
      * Returns the names in the results download for the current user.
      *
      * @param gradingform_matrix_controller $controller
+     * @param bool $ungraded
      * @return string[]
      */
-    protected function names(gradingform_matrix_controller $controller): array {
-        return array_column($this->rows($controller), get_string('fullname'));
+    protected function names(gradingform_matrix_controller $controller, bool $ungraded = false): array {
+        return array_column($this->rows($controller, $ungraded), get_string('fullname'));
+    }
+
+    /**
+     * Enrols a new student who has no grade.
+     *
+     * @param string $firstname
+     * @param string $lastname
+     * @return \stdClass
+     */
+    protected function student(string $firstname, string $lastname): \stdClass {
+        $record = ['firstname' => $firstname, 'lastname' => $lastname];
+        return $this->getDataGenerator()->create_and_enrol(get_course($this->assign->course), 'student', $record);
+    }
+
+    /**
+     * Ungraded students have a row without a grade, and people who were graded keep theirs after they leave the course.
+     */
+    public function test_ungraded_students(): void {
+        $controller = $this->create_controller();
+        // Amy is not enrolled. Bob only has a draft.
+        $this->grade($controller, $this->assign_item('Amy', 'Aardvark'), ['**Spelling**' => 0, 'Layout' => 0]);
+        $controller->create_instance($this->teacher->id, $this->assign_item('Bob', 'Badger'));
+        $this->student('Cat', 'Civet');
+
+        $this->assertSame(['Amy Aardvark'], $this->names($controller));
+        $rows = $this->rows($controller, true);
+        $this->assertSame(['Amy Aardvark', 'Cat Civet'], array_column($rows, 'Full name'));
+        $this->assertSame('Graded', $rows[0]['Status']);
+        $this->assertSame(0.0, $rows[0]['Total points']);
+        $this->assertSame('Not graded', $rows[1]['Status']);
+        unset($rows[1]['Full name'], $rows[1]['Email address'], $rows[1]['Status']);
+        $this->assertSame([''], array_values(array_unique($rows[1])));
+    }
+
+    public function test_filter_ungraded_students(): void {
+        $controller = $this->create_controller();
+        $this->grade($controller, $this->assign_item('Amy', 'Aardvark'), ['**Spelling**' => 0, 'Layout' => 0]);
+        $this->student('Cat', 'Civet');
+        $this->report($controller, false, true)->set_filter_values([
+            'result:statusall_operator' => select::EQUAL_TO,
+            'result:statusall_value' => -1,
+        ]);
+        $this->assertSame(['Cat Civet'], $this->names($controller, true));
+        // The saved filter doesn't empty the table when ungraded students are hidden.
+        $this->assertSame(['Amy Aardvark'], $this->names($controller));
+    }
+
+    public function test_ungraded_students_respect_separate_groups(): void {
+        global $DB;
+        $controller = $this->create_controller();
+        $course = get_course($this->assign->course);
+        $DB->set_field('course_modules', 'groupmode', SEPARATEGROUPS, ['id' => $this->assign->cmid]);
+        rebuild_course_cache($course->id, true);
+        $generator = $this->getDataGenerator();
+        $group = $generator->create_group(['courseid' => $course->id]);
+        $marker = $generator->create_and_enrol($course, 'teacher');
+        $cat = $this->student('Cat', 'Civet');
+        $this->student('Dan', 'Dingo');
+
+        $this->setUser($marker);
+        $this->assertSame([], $this->names($controller, true));
+        $generator->create_group_member(['groupid' => $group->id, 'userid' => $marker->id]);
+        $generator->create_group_member(['groupid' => $group->id, 'userid' => $cat->id]);
+        // Cat's other group is not one of the marker's, so its name stays hidden.
+        $other = $generator->create_group(['courseid' => $course->id]);
+        $generator->create_group_member(['groupid' => $other->id, 'userid' => $cat->id]);
+        $rows = $this->rows($controller, true);
+        $this->assertSame(['Cat Civet'], array_column($rows, 'Full name'));
+        $this->assertSame([$group->name], array_column($rows, 'Groups'));
+    }
+
+    public function test_groups(): void {
+        $controller = $this->create_controller();
+        $this->assertArrayNotHasKey('result:groups', $this->report($controller)->get_columns());
+
+        $generator = $this->getDataGenerator();
+        $courseid = $this->assign->course;
+        $red = $generator->create_group(['courseid' => $courseid, 'name' => 'Red & co']);
+        $blue = $generator->create_group(['courseid' => $courseid, 'name' => 'Blue']);
+        $amy = $this->student('Amy', 'Aardvark');
+        $bob = $this->student('Bob', 'Badger');
+        $this->student('Cat', 'Civet');
+        foreach ([[$red, $amy], [$blue, $amy], [$blue, $bob]] as [$group, $user]) {
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
+        }
+        $this->setAdminUser();
+        $this->assertSame(['Blue, Red & co', 'Blue', ''], array_column($this->rows($controller, true), 'Groups'));
+
+        $filter = function (int $operator, int $value) use ($controller): array {
+            $this->report($controller, false, true)->set_filter_values([
+                'result:groups_operator' => $operator,
+                'result:groups_value' => $value,
+            ]);
+            return $this->names($controller, true);
+        };
+        $this->assertSame(['Amy Aardvark'], $filter(select::EQUAL_TO, $red->id));
+        $this->assertSame(['Bob Badger', 'Cat Civet'], $filter(select::NOT_EQUAL_TO, $red->id));
+        $this->assertSame(['Amy Aardvark', 'Bob Badger'], $filter(select::EQUAL_TO, $blue->id));
+        $this->assertSame(['Cat Civet'], $filter(select::EQUAL_TO, group::NO_GROUP));
+        $this->assertSame(['Amy Aardvark', 'Bob Badger'], $filter(select::NOT_EQUAL_TO, group::NO_GROUP));
+        // A group that no longer exists doesn't filter.
+        $this->assertCount(3, $filter(select::EQUAL_TO, 999999));
+    }
+
+    /**
+     * Ungraded students are anonymous too, and listed by participant number.
+     */
+    public function test_ungraded_students_are_anonymous(): void {
+        global $DB;
+        $controller = $this->create_controller();
+        $DB->set_field('assign', 'blindmarking', 1, ['id' => $this->assign->id]);
+        $this->grade($controller, $this->assign_item('Amy', 'Aardvark'), ['**Spelling**' => 1, 'Layout' => 1]);
+        for ($i = 0; $i < 5; $i++) {
+            $this->student('Cat', 'Civet');
+        }
+        $this->getDataGenerator()->create_group(['courseid' => $this->assign->course]);
+        $this->setUser($this->getDataGenerator()->create_and_enrol(get_course($this->assign->course), 'teacher'));
+
+        $rows = $this->rows($controller, true);
+        $this->assertCount(6, $rows);
+        // A small group could tell who somebody is.
+        $this->assertArrayNotHasKey('Groups', $rows[0]);
+        $this->assertDoesNotMatchRegularExpression('/Aardvark|Civet|@/', json_encode($rows));
+        $numbers = array_map(fn($row) => (int)preg_replace('/^Participant /', '', reset($row)), $rows);
+        $sorted = $numbers;
+        sort($sorted);
+        $this->assertSame($sorted, $numbers);
+        $this->assertEqualsCanonicalizing($DB->get_fieldset('assign_user_mapping', 'id'), $numbers);
+    }
+
+    /**
+     * With marking allocation, markers don't get the ungraded students of other markers.
+     */
+    public function test_ungraded_students_respect_marking_allocation(): void {
+        global $DB;
+        $controller = $this->create_controller();
+        $this->student('Cat', 'Civet');
+        $this->setUser($this->getDataGenerator()->create_and_enrol(get_course($this->assign->course), 'teacher'));
+        $this->assertSame(['Cat Civet'], $this->names($controller, true));
+        $DB->update_record('assign', ['id' => $this->assign->id, 'markingworkflow' => 1, 'markingallocation' => 1]);
+        $this->assertSame([], $this->names($controller, true));
+    }
+
+    /**
+     * The download is one query for all rows, so ungraded students don't each add some.
+     */
+    public function test_number_of_queries_does_not_grow(): void {
+        global $DB;
+        $controller = $this->create_controller();
+        $DB->set_field('assign', 'blindmarking', 1, ['id' => $this->assign->id]);
+        $this->setUser($this->getDataGenerator()->create_and_enrol(get_course($this->assign->course), 'teacher'));
+        $count = function () use ($DB, $controller): int {
+            $this->rows($controller, true);
+            $reads = $DB->perf_get_reads();
+            $this->rows($controller, true);
+            return $DB->perf_get_reads() - $reads;
+        };
+        $this->student('Cat', 'Civet');
+        $before = $count();
+        for ($i = 0; $i < 10; $i++) {
+            $this->student('Dan', 'Dingo');
+        }
+        $this->assertSame($before, $count());
     }
 
     public function test_columns(): void {
@@ -315,7 +487,11 @@ final class results_test extends \advanced_testcase {
         $report = $this->report($controller);
         $this->assertSame(['result:status'], array_keys($report->get_filters()));
         $this->assertSame([], preg_grep('/^user:/', array_keys($report->get_columns())));
-        $this->assertFalse($report->get_column('result:participant')->get_is_sortable());
+        // Sorting uses the participant number, which is on the page.
+        $this->assertSame(['anon.id'], array_values(array_map(
+            fn($field) => preg_replace('/ AS .*/', '', $field),
+            $report->get_column('result:participant')->get_fields()
+        )));
 
         // People who can view the identities in the assignment see them here too.
         $this->setAdminUser();

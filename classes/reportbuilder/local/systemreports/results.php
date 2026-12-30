@@ -25,6 +25,7 @@ use core_reportbuilder\system_report;
 use gradingform_instance;
 use gradingform_matrix\local\framework\item_resolver;
 use gradingform_matrix\local\framework\level_sum_calculator;
+use gradingform_matrix\reportbuilder\local\filters\group;
 use gradingform_matrix_controller;
 use gradingform_matrix_renderer;
 use lang_string;
@@ -63,6 +64,15 @@ class results extends system_report {
         gradingform_instance::INSTANCE_STATUS_ACTIVE,
         gradingform_instance::INSTANCE_STATUS_NEEDUPDATE,
     ];
+
+    /** @var int with more participants than this, the page only lists ungraded ones when asked */
+    public const UNGRADED_LIMIT = 2000;
+
+    /** @var int status of people without a grade from this form */
+    private const STATUS_UNGRADED = -1;
+
+    /** @var string SQL of the id of the user a row is about */
+    private string $useridfield = 'ig.userid';
 
     /** @var gradingform_matrix_controller|null|false the area's controller, null if there is none, false until loaded */
     private gradingform_matrix_controller|null|false $controller = false;
@@ -116,6 +126,15 @@ class results extends system_report {
     }
 
     /**
+     * Whether to list people who aren't graded with this form too. Only possible where the participants are known.
+     *
+     * @return bool
+     */
+    private function with_ungraded(): bool {
+        return $this->get_parameter('ungraded', false, PARAM_BOOL) && $this->controller()->item_resolver()->has_participants();
+    }
+
+    /**
      * Sets up the query, columns and filters.
      */
     protected function initialise(): void {
@@ -126,15 +145,12 @@ class results extends system_report {
         $PAGE->set_context($this->get_context());
 
         $resolver = $this->controller()->item_resolver();
-        $this->set_main_table('grading_instances', 'gi');
-        $this->add_instance_conditions();
-        $this->annotate_entity(self::ENTITY, new lang_string('results', 'gradingform_matrix'));
-
-        $join = $resolver->grade_join('gi.itemid', 'ig');
-        if ($join !== null) {
-            $this->add_join($join);
+        if ($this->with_ungraded()) {
+            $this->start_from_people($resolver);
+        } else {
+            $this->start_from_instances($resolver);
         }
-        $this->add_group_condition($resolver);
+        $this->annotate_entity(self::ENTITY, new lang_string('results', 'gradingform_matrix'));
         $this->add_student_columns($resolver);
         $this->add_grading_columns();
         $this->add_criterion_columns();
@@ -143,20 +159,97 @@ class results extends system_report {
     }
 
     /**
-     * Limits the report to the latest instance that counts of each item.
+     * Makes a row of each graded item.
+     *
+     * @param item_resolver $resolver
      */
-    private function add_instance_conditions(): void {
+    private function start_from_instances(item_resolver $resolver): void {
+        $this->set_main_table('grading_instances', 'gi');
+        $this->add_base_condition_sql(...$this->instance_conditions('gi'));
+        $join = $resolver->grade_join('gi.itemid', 'ig');
+        if ($join !== null) {
+            $this->add_join($join);
+        }
+        $this->add_group_condition($resolver);
+    }
+
+    /**
+     * Makes a row of each graded item, and of each participant without one.
+     *
+     * People who were graded are listed even if they are no longer participants.
+     *
+     * @param item_resolver $resolver
+     */
+    private function start_from_people(item_resolver $resolver): void {
+        $this->useridfield = 'stu.id';
+        $this->set_main_table('user', 'stu');
+
+        [$where, $params] = $this->instance_conditions('inst');
+        $this->add_join("LEFT JOIN (
+            SELECT ig.userid, inst.id, inst.itemid, inst.raterid, inst.timemodified, inst.status
+              FROM {grading_instances} inst
+              {$resolver->grade_join('inst.itemid', 'ig')}
+             WHERE {$where}) gi ON gi.userid = stu.id", $params);
+
+        $userids = array_unique(array_merge($resolver->participant_ids(), $this->graded_user_ids($resolver)));
+        $visible = $resolver->visible_user_ids();
+        if ($visible !== null) {
+            $userids = array_intersect($userids, $visible);
+        }
+        $this->add_user_condition($userids);
+    }
+
+    /**
+     * Returns the conditions for the latest instance that counts of each item.
+     *
+     * @param string $alias alias of the grading_instances table
+     * @return array [string $where, array $params]
+     */
+    private function instance_conditions(string $alias): array {
         global $DB;
-        $this->add_base_condition_simple('gi.definitionid', $this->controller()->get_definition()->id);
+        $definitionid = database::generate_param_name();
         [$statussql, $params] = $DB->get_in_or_equal(self::STATUSES, SQL_PARAMS_NAMED, database::generate_param_name('_'));
-        $this->add_base_condition_sql("gi.status $statussql", $params);
-        [$statussql, $params] = $DB->get_in_or_equal(self::STATUSES, SQL_PARAMS_NAMED, database::generate_param_name('_'));
-        $this->add_base_condition_sql("NOT EXISTS (
-            SELECT 1
-              FROM {grading_instances} newer
-             WHERE newer.definitionid = gi.definitionid AND newer.itemid = gi.itemid AND newer.status $statussql
-                   AND (newer.timemodified > gi.timemodified
-                        OR (newer.timemodified = gi.timemodified AND newer.id > gi.id)))", $params);
+        // Not a NOT EXISTS: item ids have no index in core's table, so that is slow with thousands of instances.
+        $where = "{$alias}.id IN (
+            SELECT ranked.id
+              FROM (SELECT gri.id, ROW_NUMBER() OVER (PARTITION BY gri.itemid ORDER BY gri.timemodified DESC, gri.id DESC) AS place
+                      FROM {grading_instances} gri
+                     WHERE gri.definitionid = :{$definitionid} AND gri.status {$statussql}) ranked
+             WHERE ranked.place = 1)";
+        return [$where, [$definitionid => $this->controller()->get_definition()->id] + $params];
+    }
+
+    /**
+     * Returns the users with an instance that counts.
+     *
+     * @param item_resolver $resolver
+     * @return int[] user ids
+     */
+    private function graded_user_ids(item_resolver $resolver): array {
+        global $DB;
+        [$where, $params] = $this->instance_conditions('gi');
+        return array_map('intval', $DB->get_fieldset_sql(
+            "SELECT DISTINCT ig.userid
+               FROM {grading_instances} gi
+               {$resolver->grade_join('gi.itemid', 'ig')}
+              WHERE {$where} AND ig.userid IS NOT NULL",
+            $params
+        ));
+    }
+
+    /**
+     * Limits the report to these users.
+     *
+     * @param int[] $userids
+     */
+    private function add_user_condition(array $userids): void {
+        global $DB;
+        if (!$userids) {
+            $this->add_base_condition_sql('1 = 0');
+            return;
+        }
+        [$insql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, database::generate_param_name('_'));
+        $this->add_base_condition_sql("{$this->useridfield} $insql", $params);
     }
 
     /**
@@ -167,17 +260,10 @@ class results extends system_report {
      * @param item_resolver $resolver
      */
     private function add_group_condition(item_resolver $resolver): void {
-        global $DB;
         $visible = $resolver->visible_user_ids();
-        if ($visible === null) {
-            return;
+        if ($visible !== null) {
+            $this->add_user_condition($resolver->supported() ? $visible : []);
         }
-        if (!$visible || !$resolver->supported()) {
-            $this->add_base_condition_sql('1 = 0');
-            return;
-        }
-        [$insql, $params] = $DB->get_in_or_equal($visible, SQL_PARAMS_NAMED, database::generate_param_name('_'));
-        $this->add_base_condition_sql("ig.userid $insql", $params);
     }
 
     /**
@@ -194,15 +280,22 @@ class results extends system_report {
             return;
         }
         if ($resolver->anonymous()) {
-            // Not sortable: the order would say something about who the users are.
+            // Sorted by the number on the screen. The order of the user ids would say something about who the users are.
+            $userids = $this->graded_user_ids($resolver);
+            if ($this->with_ungraded()) {
+                $userids = array_unique(array_merge($userids, $resolver->participant_ids()));
+            }
             $this->add_result_column('participant', new lang_string('fullnameuser'), column::TYPE_INTEGER)
-                ->add_field('ig.userid')
-                ->add_callback(fn($userid): string => $userid ? s($resolver->anonymous_names([$userid])[$userid]) : '');
+                ->add_join($resolver->anonymous_join($userids, $this->useridfield, 'anon'))
+                ->add_field('anon.id')
+                ->set_is_sortable(true)
+                ->add_callback(fn($number): string => $number ? s($resolver->anonymous_name($number)) : '');
+            $this->set_initial_sort_column(self::ENTITY . ':participant', SORT_ASC);
             return;
         }
         $user = new user();
         $useralias = $user->get_table_alias('user');
-        $user->add_join("LEFT JOIN {user} {$useralias} ON {$useralias}.id = ig.userid");
+        $user->add_join("LEFT JOIN {user} {$useralias} ON {$useralias}.id = {$this->useridfield}");
         $this->add_entity($user);
         $this->add_column_from_entity('user:fullname');
         $this->add_filter_from_entity('user:fullname');
@@ -213,6 +306,28 @@ class results extends system_report {
             $this->add_filter($filter);
         }
         $this->set_initial_sort_column('user:fullname', SORT_ASC);
+        $this->add_groups($resolver);
+    }
+
+    /**
+     * Adds a column and a filter for the groups that the current user may see, if there are any.
+     *
+     * Not used for anonymous users, because a small group could tell who they are.
+     *
+     * @param item_resolver $resolver
+     */
+    private function add_groups(item_resolver $resolver): void {
+        $groups = $resolver->groups();
+        if (!$groups) {
+            return;
+        }
+        $title = new lang_string('groups');
+        $members = $resolver->group_members(array_keys($groups));
+        $this->add_result_column('groups', $title, column::TYPE_INTEGER)
+            ->add_field($this->useridfield, 'groupsuserid')
+            ->add_callback(fn($userid): string => implode(', ', array_intersect_key($groups, $members[$userid] ?? [])));
+        $this->add_filter(new filter(group::class, 'groups', $title, self::ENTITY, $this->useridfield))
+            ->set_options($groups + [group::NO_GROUP => get_string('nogroup', 'group')]);
     }
 
     /**
@@ -233,18 +348,25 @@ class results extends system_report {
         )
             ->add_field('gi.timemodified')
             ->set_is_sortable(true)
-            ->add_callback(fn($time): string => userdate($time, get_string('strftimedatetimeshort', 'langconfig')));
+            ->add_callback(fn($time): string => $time ? userdate($time, get_string('strftimedatetimeshort', 'langconfig')) : '');
 
         $statuses = [
             gradingform_instance::INSTANCE_STATUS_ACTIVE => get_string('resultsgraded', 'gradingform_matrix'),
             gradingform_instance::INSTANCE_STATUS_NEEDUPDATE => get_string('resultsneedregrade', 'gradingform_matrix'),
         ];
+        if ($this->with_ungraded()) {
+            $statuses[self::STATUS_UNGRADED] = get_string('resultsungraded', 'gradingform_matrix');
+        }
+        $statussql = 'COALESCE(gi.status, ' . self::STATUS_UNGRADED . ')';
         $title = new lang_string('resultsstatus', 'gradingform_matrix');
         $this->add_result_column('status', $title, column::TYPE_INTEGER)
-            ->add_field('gi.status')
+            ->add_field($statussql, 'status')
             ->set_is_sortable(true)
             ->add_callback(fn($status): string => $statuses[$status]);
-        $this->add_filter(new filter(select::class, 'status', $title, self::ENTITY, 'gi.status'))->set_options($statuses);
+        // The filter has its own name when it has more options, so that a saved "Not graded" can't empty the list of graded
+        // people. Core also keeps the options by name for the whole request.
+        $filtername = $this->with_ungraded() ? 'statusall' : 'status';
+        $this->add_filter(new filter(select::class, $filtername, $title, self::ENTITY, $statussql))->set_options($statuses);
     }
 
     /**
@@ -302,11 +424,12 @@ class results extends system_report {
      * Adds the total points and the grade.
      */
     private function add_total_columns(): void {
-        // Both columns use the same SQL, because the grade rises with the total.
-        $totalsql = "(SELECT COALESCE(SUM(lev.score), 0)
-                        FROM {gradingform_matrix_fillings} fil
-                        JOIN {gradingform_matrix_levels} lev ON lev.id = fil.levelid AND lev.criterionid = fil.criterionid
-                       WHERE fil.instanceid = gi.id)";
+        // Both columns use the same SQL, because the grade rises with the total. It is null for people without a grade.
+        $totalsql = "CASE WHEN gi.id IS NOT NULL THEN (
+                        SELECT COALESCE(SUM(lev.score), 0)
+                          FROM {gradingform_matrix_fillings} fil
+                          JOIN {gradingform_matrix_levels} lev ON lev.id = fil.levelid AND lev.criterionid = fil.criterionid
+                         WHERE fil.instanceid = gi.id) END";
         $this->add_result_column('total', new lang_string('resultstotal', 'gradingform_matrix'), column::TYPE_FLOAT)
             ->add_field($totalsql, 'total')
             ->set_is_sortable(true)
@@ -318,6 +441,9 @@ class results extends system_report {
             ->add_field($totalsql, 'grade')
             ->set_is_sortable(true)
             ->add_callback(function ($total) use ($bounds, $options): string|float {
+                if ($total === null) {
+                    return '';
+                }
                 $grade = level_sum_calculator::scale_score((float)$total, $bounds, [0, 100], $options, true);
                 return $this->number($grade < 0 ? null : round($grade, 2));
             });

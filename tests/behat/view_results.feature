@@ -10,6 +10,7 @@ Feature: View and download per-criterion grading results
       | teacher1 | Teacher   | 1        | teacher1@example.com |
       | marker1  | Marker    | 1        | marker1@example.com  |
       | student1 | Student   | 1        | student1@example.com |
+      | student2 | Student   | 2        | student2@example.com |
     And the following "courses" exist:
       | fullname | shortname | format |
       | Course 1 | C1        | topics |
@@ -18,6 +19,13 @@ Feature: View and download per-criterion grading results
       | teacher1 | C1     | editingteacher |
       | marker1  | C1     | teacher        |
       | student1 | C1     | student        |
+      | student2 | C1     | student        |
+    And the following "groups" exist:
+      | name    | course | idnumber |
+      | Group 1 | C1     | G1       |
+    And the following "group members" exist:
+      | user     | group |
+      | student2 | G1    |
     And the following "activities" exist:
       | activity | name              | intro | course | idnumber | advancedgradingmethod_submissions |
       | assign   | Test assignment 1 | Test  | C1     | assign1  | matrix                            |
@@ -52,6 +60,23 @@ Feature: View and download per-criterion grading results
     # Sorting reloads the table with AJAX.
     And I click on "Total points" "link" in the "reportbuilder-table" "table"
     And I should see "Well done" in the "reportbuilder-table" "table"
+    # Ungraded students are listed too, also after the reload, until they are hidden.
+    And the following should exist in the "reportbuilder-table" table:
+      | First name | Status     | Groups  |
+      | Student 2  | Not graded | Group 1 |
+    And I click on "Filters" "button"
+    And I set the following fields in the "Groups" "core_reportbuilder > Filter" to these values:
+      | Groups value | Group 1 |
+    And I click on "Apply" "button" in the "[data-region='report-filters']" "css_element"
+    And I should see "Filters applied"
+    And I should see "Student 2" in the "reportbuilder-table" "table"
+    And I should not see "Student 1" in the "reportbuilder-table" "table"
+    And I click on "Reset all" "button" in the "[data-region='report-filters']" "css_element"
+    And I should see "Student 1" in the "reportbuilder-table" "table"
+    And I press "Hide ungraded students"
+    And I should see "Student 1" in the "reportbuilder-table" "table"
+    And I should not see "Student 2" in the "reportbuilder-table" "table"
+    And "Show ungraded students" "button" should exist
     # Non-editing teachers can't open the editing page, but the activity's menu has a link too.
     And I am on the "Test assignment 1" "assign activity" page logged in as "marker1"
     And I navigate to "Grading results" in current page administration

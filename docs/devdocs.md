@@ -168,6 +168,16 @@ to it, and so does the activity's menu. Core grade exports hold only the final g
   only report plugins add to an activity's menu (`extend_navigation_module`), and its
   `secondary_extend` hook runs on course pages only. Non-editing teachers need this link, because they
   can view grades but can't open the editing page.
+- With the parameter `ungraded`, the report starts from the `user` table instead of `grading_instances`, and
+  joins the grading. The people are the assignment's `list_participants()`, so enrolment, access restrictions and
+  marking allocation work as in its own grading table, plus everyone already graded. `item_resolver` says
+  whether participants are known (`has_participants()`): only for assignments. `results.php` picks the default
+  from `UNGRADED_LIMIT`.
+- The latest instance of each item is found with `ROW_NUMBER()`. Core's `grading_instances` has no index on
+  `itemid`, and comparing instances with `NOT EXISTS` took 1.5 seconds with 2500 of them.
+- Groups: `item_resolver::groups()` returns only those the current user may see, and
+  `classes/reportbuilder/local/filters/group.php` filters by them. People can be in several.
+- Anonymous people are listed by participant number, never by user id, and without groups.
 - Only the instance that counts is listed: active, or waiting for a regrade. Drafts and
   history are left out.
 - The grade is a percentage of the maximum grade, because core doesn't store the grade a

@@ -94,20 +94,100 @@ class item_resolver {
     }
 
     /**
-     * Returns the names that anonymous users have in the activity, such as "Participant 12".
+     * Returns the join to the table that has the number of each anonymous user in its id field.
      *
-     * @param int[] $userids
-     * @return string[] user id => name
+     * Numbers are given out first to those users who have none. Core does that at random, so they say nothing about
+     * who the users are.
+     *
+     * @param int[] $userids the users who need a number
+     * @param string $userfield SQL of the user id
+     * @param string $alias alias for the joined table
+     * @return string
      */
-    public function anonymous_names(array $userids): array {
-        global $CFG;
+    public function anonymous_join(array $userids, string $userfield, string $alias): string {
+        global $CFG, $DB;
         require_once($CFG->dirroot . '/mod/assign/locallib.php');
-        $assignid = $this->course_module()->instance;
-        $names = [];
-        foreach ($userids as $userid) {
-            $names[$userid] = get_string('hiddenuser', 'assign') . \assign::get_uniqueid_for_user_static($assignid, $userid);
+        $assignid = (int)$this->course_module()->instance;
+        $numbered = fn(): array => $DB->get_fieldset_select('assign_user_mapping', 'userid', 'assignment = ?', [$assignid]);
+        // The first call numbers everyone enrolled, so that usually leaves nobody.
+        while ($missing = array_diff($userids, $numbered())) {
+            \assign::get_uniqueid_for_user_static($assignid, reset($missing));
         }
-        return $names;
+        return "LEFT JOIN {assign_user_mapping} {$alias} ON {$alias}.userid = {$userfield} AND {$alias}.assignment = {$assignid}";
+    }
+
+    /**
+     * Returns the name of an anonymous user, such as "Participant 12".
+     *
+     * @param int $number
+     * @return string
+     */
+    public function anonymous_name(int $number): string {
+        return get_string('hiddenuser', 'assign') . $number;
+    }
+
+    /**
+     * Returns the activity's groups that the current user may see.
+     *
+     * @return string[] group id => name as HTML
+     */
+    public function groups(): array {
+        $cm = $this->course_module();
+        $groups = $cm ? groups_get_activity_allowed_groups($cm) : [];
+        return array_map(fn($group) => format_string($group->name, true, ['context' => $this->context]), $groups);
+    }
+
+    /**
+     * Returns the groups of each user.
+     *
+     * @param int[] $groupids the groups to look in
+     * @return array[] user id => [group id => true]
+     */
+    public function group_members(array $groupids): array {
+        global $DB;
+        $members = [];
+        $recordset = $DB->get_recordset_list('groups_members', 'groupid', $groupids, '', 'userid, groupid');
+        foreach ($recordset as $member) {
+            $members[$member->userid][$member->groupid] = true;
+        }
+        $recordset->close();
+        return $members;
+    }
+
+    /**
+     * Whether the people who can be graded in this area are known, graded or not.
+     *
+     * @return bool
+     */
+    public function has_participants(): bool {
+        return $this->component === 'mod_assign' && $this->supported() && $this->course_module();
+    }
+
+    /**
+     * Returns the users whom the current user could grade, whether they are graded or not.
+     *
+     * Follows the assignment's grading table, including marking allocation and access restrictions, but not groups:
+     * see {@see visible_user_ids()}.
+     *
+     * @return int[] user ids
+     */
+    public function participant_ids(): array {
+        global $CFG;
+        if (!$this->has_participants()) {
+            return [];
+        }
+        require_once($CFG->dirroot . '/mod/assign/locallib.php');
+        $assign = new \assign($this->context, null, null);
+        return array_map('intval', array_keys($assign->list_participants(0, true)));
+    }
+
+    /**
+     * Returns about how many participants there are, without loading them.
+     *
+     * @return int
+     */
+    public function count_participants(): int {
+        return $this->has_participants() ? count_enrolled_users($this->context, 'mod/assign:submit') : 0;
     }
 
     /**
