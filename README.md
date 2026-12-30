@@ -70,6 +70,7 @@ grade exports hold only the final grade (see `docs/complaints.md`, item 11).
 - `classes/reportbuilder/local/systemreports/results.php` — columns, filters and query
 - `classes/hook_callbacks.php` — **Grading results** link in the activity's menu
 - `classes/reportbuilder/local/filters/group.php` — group filter of the results
+- `classes/local/results_columns.php` — which columns of the results a user has hidden
 - `classes/local/results_download.php` — the file, in any core data format
 - `classes/local/framework/item_resolver.php` — item id → user (assign, forum)
 

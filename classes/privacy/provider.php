@@ -25,6 +25,8 @@
 namespace gradingform_matrix\privacy;
 
 use core_privacy\local\metadata\collection;
+use core_privacy\local\request\writer;
+use gradingform_matrix\local\results_columns;
 
 /**
  * Privacy class for requesting user data.
@@ -32,7 +34,10 @@ use core_privacy\local\metadata\collection;
  * @copyright  2018 Sara Arjona <sara@moodle.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class provider implements \core_grading\privacy\gradingform_provider_v2, \core_privacy\local\metadata\provider {
+class provider implements
+    \core_grading\privacy\gradingform_provider_v2,
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\user_preference_provider {
     /**
      * Returns meta data about this system.
      *
@@ -50,7 +55,25 @@ class provider implements \core_grading\privacy\gradingform_provider_v2, \core_p
         $collection->add_external_location_link('aiprovider', [
             'prompt' => 'privacy:metadata:aiprovider:prompt',
         ], 'privacy:metadata:aiprovider');
+        $collection->add_user_preference(results_columns::PREFERENCE, 'privacy:metadata:preference:resultshidden');
         return $collection;
+    }
+
+    /**
+     * Export the user's preferences.
+     *
+     * @param int $userid
+     */
+    public static function export_user_preferences(int $userid) {
+        $hidden = get_user_preferences(results_columns::PREFERENCE, null, $userid);
+        if ($hidden !== null) {
+            writer::export_user_preference(
+                'gradingform_matrix',
+                results_columns::PREFERENCE,
+                $hidden,
+                get_string('privacy:metadata:preference:resultshidden', 'gradingform_matrix')
+            );
+        }
     }
 
     /**
@@ -77,7 +100,7 @@ class provider implements \core_grading\privacy\gradingform_provider_v2, \core_p
                 unset($record->id);
             }
             $subcontext = array_merge($subcontext, [get_string('gradingform', 'gradingform_matrix'), $instanceid]);
-            \core_privacy\local\request\writer::with_context($context)->export_data($subcontext, (object) $records);
+            writer::with_context($context)->export_data($subcontext, (object) $records);
         }
     }
 

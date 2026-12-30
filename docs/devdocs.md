@@ -178,6 +178,10 @@ to it, and so does the activity's menu. Core grade exports hold only the final g
 - Groups: `item_resolver::groups()` returns only those the current user may see, and
   `classes/reportbuilder/local/filters/group.php` filters by them. People can be in several.
 - Anonymous people are listed by participant number, never by user id, and without groups.
+- `classes/local/results_columns.php` keeps the kinds of column a user has hidden in the user preference
+  `gradingform_matrix_results_hidden`. The report reads it itself, so the page, its AJAX reloads and the download
+  always agree. A new column needs a kind in `KINDS` and a `shows()` check in the report. If level, points and
+  remark are all hidden, the query has no joins for criteria. This is not access control.
 - Only the instance that counts is listed: active, or waiting for a regrade. Drafts and
   history are left out.
 - The grade is a percentage of the maximum grade, because core doesn't store the grade a
