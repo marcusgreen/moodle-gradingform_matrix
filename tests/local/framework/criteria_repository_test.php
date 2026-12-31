@@ -113,4 +113,53 @@ final class criteria_repository_test extends \advanced_testcase {
         $new[1]['levels'][2]['status'] = 'pass';
         $this->assertSame(change_level::TEXT, $compare($new));
     }
+
+    /**
+     * A change to a field that affects the grade counts as a score change, and other fields still don't.
+     */
+    public function test_grade_fields_count_as_score_changes(): void {
+        $repository = new criteria_repository(
+            'criteria',
+            'levels',
+            ['description', 'weight'],
+            ['score', 'definition', 'factor'],
+            ['weight', 'factor']
+        );
+        $levels = [2 => ['score' => 1, 'definition' => 'a', 'factor' => 1]];
+        // The database returns numbers as strings with all their decimals.
+        $stored = [1 => ['description' => 'A', 'weight' => '1.00000', 'levels' => $levels]];
+        $compare = fn(array $new): change_level => $repository->diff()
+            ->compare(new \stdClass(), $stored, true, new \stdClass(), $new, true)->level();
+
+        $new = $stored;
+        $new[1]['weight'] = 1.0;
+        $this->assertSame(change_level::NONE, $compare($new));
+        $new[1]['weight'] = 2;
+        $this->assertSame(change_level::SCORES_CHANGED, $compare($new));
+
+        $expected = [
+            'factor' => change_level::SCORES_CHANGED,
+            'score' => change_level::SCORES_CHANGED,
+            'definition' => change_level::TEXT,
+        ];
+        foreach ($expected as $field => $level) {
+            $new = $stored;
+            $new[1]['levels'][2][$field] = 5;
+            $this->assertSame($level, $compare($new), $field);
+        }
+
+        $new = $stored;
+        $new[1]['description'] = 'B';
+        $this->assertSame(change_level::TEXT, $compare($new));
+    }
+
+    /**
+     * A misspelt field name is reported, as regrading would otherwise never be asked for.
+     */
+    public function test_unknown_grade_field(): void {
+        $repository = new criteria_repository('criteria', 'levels', ['description', 'weight'], ['score'], ['wieght']);
+        $this->expectException(\coding_exception::class);
+        $this->expectExceptionMessage('wieght');
+        $repository->diff();
+    }
 }

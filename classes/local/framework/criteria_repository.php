@@ -38,6 +38,8 @@ class criteria_repository {
      * @param string $levelstable levels table, without prefix
      * @param string[] $criterionfields criterion fields besides id and definitionid
      * @param string[] $levelfields level fields besides id and criterionid
+     * @param string[] $gradefields which of these fields affect the grade, besides a level's score. Changing one asks for
+     *     regrading
      */
     public function __construct(
         /** @var string criteria table, without prefix */
@@ -48,6 +50,8 @@ class criteria_repository {
         protected readonly array $criterionfields = ['sortorder', 'description', 'descriptionformat'],
         /** @var string[] level fields besides id and criterionid */
         protected readonly array $levelfields = ['score', 'definition', 'definitionformat'],
+        /** @var string[] which of these fields affect the grade, besides a level's score */
+        protected readonly array $gradefields = [],
     ) {
     }
 
@@ -57,7 +61,7 @@ class criteria_repository {
      * @return definition_diff
      */
     public function diff(): definition_diff {
-        return new definition_diff($this->criterionfields, $this->levelfields);
+        return new definition_diff($this->criterionfields, $this->levelfields, $this->gradefields);
     }
 
     /**

@@ -69,7 +69,7 @@ The logic that used to live in `lib.php` has been moved into classes with one jo
 
 | Class | Job | Reuse notes |
 |---|---|---|
-| `criteria_repository` | Loads and saves a definition's criteria and levels | Table names are passed to the constructor, so it works with any method's tables, including short names such as `gradingform_rubric_ranges_c`. So are the fields, which is the only list to extend for a new column |
+| `criteria_repository` | Loads and saves a definition's criteria and levels | Table names are passed to the constructor, so it works with any method's tables, including short names such as `gradingform_rubric_ranges_c`. So are the fields, which is the only list to extend for a new column. Name a field in `gradefields` too if it affects the grade, so that changing it asks for regrading |
 | `filling_repository` | Loads, saves, copies and deletes fillings (one per criterion) | Same: you pass the table name |
 | `grade_calculator` (interface) | Turns a set of fillings into a grade | Must be pure: no database access, formatting or plugin lookups |
 | `level_sum_calculator` | The rubric calculation: sums level scores and scales the total, with `lockzeropoints`. `lowest_grade_fraction()` gives the share of the maximum grade the lowest possible total earns, for the editor's summary | Default `grade_calculator` for level-based methods |

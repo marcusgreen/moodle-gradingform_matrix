@@ -51,7 +51,7 @@ final class definition_diff_test extends \basic_testcase {
      */
     private function compare(callable $modify, bool $lockzeropoints = true): change_summary {
         $definition = (object)['name' => 'n', 'status' => 20, 'usermodified' => 2];
-        return (new definition_diff(self::CRITERION_FIELDS, self::LEVEL_FIELDS))->compare(
+        return (new definition_diff(self::CRITERION_FIELDS, self::LEVEL_FIELDS, []))->compare(
             $definition,
             self::CRITERIA,
             true,
@@ -106,7 +106,7 @@ final class definition_diff_test extends \basic_testcase {
 
     public function test_definition_fields_and_author(): void {
         $current = (object)['name' => 'n', 'usermodified' => 2];
-        $diff = new definition_diff(self::CRITERION_FIELDS, self::LEVEL_FIELDS);
+        $diff = new definition_diff(self::CRITERION_FIELDS, self::LEVEL_FIELDS, []);
         $this->assertSame(
             change_level::TEXT,
             $diff->compare($current, [], true, (object)['name' => 'm'], [], true, 2)->level()
