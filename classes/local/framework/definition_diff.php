@@ -34,7 +34,7 @@ final class definition_diff {
      * Constructor. Use {@see criteria_repository::diff()}, so that the same fields are compared and saved.
      *
      * @param string[] $criterionfields criterion fields that can be edited
-     * @param string[] $levelfields level fields that can be edited
+     * @param string[] $levelfields level fields that can be edited, empty if criteria have no levels
      * @param string[] $gradefields which of these fields affect the grade, besides a level's score
      */
     public function __construct(
@@ -65,10 +65,10 @@ final class definition_diff {
      * Compares the definitions.
      *
      * @param \stdClass $current stored definition record
-     * @param array $currentcriteria stored criteria with levels
+     * @param array $currentcriteria stored criteria, with levels if the method has them
      * @param bool $currentlockzeropoints stored 'lockzeropoints' option
      * @param \stdClass $new submitted definition record (options already JSON-encoded)
-     * @param array $newcriteria submitted criteria with levels
+     * @param array $newcriteria submitted criteria, with levels if the method has them
      * @param bool $newlockzeropoints submitted 'lockzeropoints' option
      * @param int|null $usermodified user saving the definition
      * @return change_summary
@@ -94,9 +94,9 @@ final class definition_diff {
             if (self::is_new_id($id)) {
                 $summary->add(change_level::CRITERIA_ADDED);
             } else {
-                $stored = $currentcriteria[$id] ?? ['levels' => []];
+                $stored = $currentcriteria[$id] ?? [];
                 $this->add_field_changes($summary, $this->changed_fields($this->criterionfields, $criterion, $stored));
-                foreach ($stored['levels'] as $levelid => $storedlevel) {
+                foreach ($stored['levels'] ?? [] as $levelid => $storedlevel) {
                     if ($maxscore === null || $maxscore < $storedlevel['score']) {
                         $maxscore = $storedlevel['score'];
                     }

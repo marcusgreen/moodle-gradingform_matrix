@@ -17,7 +17,7 @@
 namespace gradingform_matrix\local\framework;
 
 /**
- * Reads and writes a definition's criteria and levels.
+ * Reads and writes a definition's criteria, and their levels if the grading method has them.
  *
  * Table names are passed in because each grading method owns its own tables.
  * They must be trusted constants, never user input.
@@ -35,7 +35,7 @@ class criteria_repository {
      * Constructor.
      *
      * @param string $criteriatable criteria table, without prefix
-     * @param string $levelstable levels table, without prefix
+     * @param string|null $levelstable levels table, without prefix, or null if criteria have no levels
      * @param string[] $criterionfields criterion fields besides id and definitionid
      * @param string[] $levelfields level fields besides id and criterionid
      * @param string[] $gradefields which of these fields affect the grade, besides a level's score. Changing one asks for
@@ -44,8 +44,8 @@ class criteria_repository {
     public function __construct(
         /** @var string criteria table, without prefix */
         protected readonly string $criteriatable,
-        /** @var string levels table, without prefix */
-        protected readonly string $levelstable,
+        /** @var string|null levels table, without prefix, or null if criteria have no levels */
+        protected readonly ?string $levelstable,
         /** @var string[] criterion fields besides id and definitionid */
         protected readonly array $criterionfields = ['sortorder', 'description', 'descriptionformat'],
         /** @var string[] level fields besides id and criterionid */
@@ -61,7 +61,11 @@ class criteria_repository {
      * @return definition_diff
      */
     public function diff(): definition_diff {
-        return new definition_diff($this->criterionfields, $this->levelfields, $this->gradefields);
+        return new definition_diff(
+            $this->criterionfields,
+            $this->levelstable === null ? [] : $this->levelfields,
+            $this->gradefields
+        );
     }
 
     /**
@@ -69,19 +73,27 @@ class criteria_repository {
      *
      * @param int $areaid
      * @param string $method grading method name
-     * @return array|null [definition record, criteria keyed by id each with 'levels' keyed by id], or null
+     * @return array|null [definition record, criteria keyed by id], or null. If the method has levels, each criterion
+     *     has 'levels' keyed by id
      */
     public function load(int $areaid, string $method): ?array {
         global $DB;
 
-        $criterioncols = implode(', ', array_map(fn($f) => "c.$f AS c_$f", array_merge(['id'], $this->criterionfields)));
-        $levelcols = implode(', ', array_map(fn($f) => "l.$f AS l_$f", array_merge(['id'], $this->levelfields)));
-        $sql = "SELECT gd.*, $criterioncols, $levelcols
+        $columns = array_map(fn($f) => "c.$f AS c_$f", array_merge(['id'], $this->criterionfields));
+        $leveljoin = '';
+        $levelorder = '';
+        if ($this->levelstable !== null) {
+            $columns = array_merge($columns, array_map(fn($f) => "l.$f AS l_$f", array_merge(['id'], $this->levelfields)));
+            $leveljoin = "LEFT JOIN {{$this->levelstable}} l ON l.criterionid = c.id";
+            $levelorder = ', l.score, l.id';
+        }
+        $columns = implode(', ', $columns);
+        $sql = "SELECT gd.*, $columns
                   FROM {grading_definitions} gd
              LEFT JOIN {{$this->criteriatable}} c ON c.definitionid = gd.id
-             LEFT JOIN {{$this->levelstable}} l ON l.criterionid = c.id
+                       $leveljoin
                  WHERE gd.areaid = :areaid AND gd.method = :method
-              ORDER BY c.sortorder, c.id, l.score, l.id";
+              ORDER BY c.sortorder, c.id$levelorder";
         $rs = $DB->get_recordset_sql($sql, ['areaid' => $areaid, 'method' => $method]);
 
         $definition = null;
@@ -98,7 +110,9 @@ class criteria_repository {
                 foreach (array_merge(['id'], $this->criterionfields) as $field) {
                     $criteria[$cid][$field] = $record->{'c_' . $field};
                 }
-                $criteria[$cid]['levels'] = [];
+                if ($this->levelstable !== null) {
+                    $criteria[$cid]['levels'] = [];
+                }
             }
             if (!empty($record->l_id)) {
                 foreach (array_merge(['id'], $this->levelfields) as $field) {
@@ -136,7 +150,8 @@ class criteria_repository {
             $levels = $criterion['levels'] ?? [];
             if (definition_diff::is_new_id($id)) {
                 $data = array_intersect_key($criterion, array_flip($this->criterionfields))
-                    + ['definitionid' => $definitionid, 'descriptionformat' => FORMAT_MARKDOWN];
+                    + ['definitionid' => $definitionid, 'descriptionformat' => FORMAT_MARKDOWN]
+                    + array_fill_keys(preg_grep('/format$/', $this->criterionfields), FORMAT_MARKDOWN);
                 $id = $DB->insert_record($this->criteriatable, $data);
             } else {
                 $stored = $currentcriteria[$id];
@@ -144,7 +159,7 @@ class criteria_repository {
                 if ($changed) {
                     $DB->update_record($this->criteriatable, ['id' => $id] + array_intersect_key($criterion, array_flip($changed)));
                 }
-                $removed = array_diff(array_keys($stored['levels']), array_keys($levels));
+                $removed = array_diff(array_keys($stored['levels'] ?? []), array_keys($levels));
                 if ($removed) {
                     $DB->delete_records_list($this->levelstable, 'id', $removed);
                 }
@@ -167,13 +182,17 @@ class criteria_repository {
 
         $removed = array_diff(array_keys($currentcriteria), array_keys($newcriteria));
         if ($removed) {
-            $DB->delete_records_list($this->levelstable, 'criterionid', $removed);
+            if ($this->levelstable !== null) {
+                $DB->delete_records_list($this->levelstable, 'criterionid', $removed);
+            }
             $DB->delete_records_list($this->criteriatable, 'id', $removed);
         }
     }
 
     /**
      * Fails if a submitted criterion or level is neither new nor part of the stored definition.
+     *
+     * Any level is refused if criteria have no levels.
      *
      * The ids come from the browser, so without this check a request could change another definition's records.
      *
@@ -189,7 +208,8 @@ class criteria_repository {
             // A level must belong to the criterion it was submitted under, so a new criterion only takes new levels.
             $storedlevels = $currentcriteria[$id]['levels'] ?? [];
             foreach (array_keys($criterion['levels'] ?? []) as $levelid) {
-                if (!definition_diff::is_new_id($levelid) && !array_key_exists($levelid, $storedlevels)) {
+                $isnew = $this->levelstable !== null && definition_diff::is_new_id($levelid);
+                if (!$isnew && !array_key_exists($levelid, $storedlevels)) {
                     throw new \moodle_exception('invalidrecordunknown', 'error', '', null, "Unknown level id: $levelid");
                 }
             }
@@ -197,17 +217,19 @@ class criteria_repository {
     }
 
     /**
-     * Deletes all criteria and levels of a definition.
+     * Deletes all criteria of a definition, with their levels.
      *
      * @param int $definitionid
      */
     public function delete_for_definition(int $definitionid): void {
         global $DB;
-        $DB->delete_records_select(
-            $this->levelstable,
-            "criterionid IN (SELECT id FROM {{$this->criteriatable}} WHERE definitionid = :definitionid)",
-            ['definitionid' => $definitionid]
-        );
+        if ($this->levelstable !== null) {
+            $DB->delete_records_select(
+                $this->levelstable,
+                "criterionid IN (SELECT id FROM {{$this->criteriatable}} WHERE definitionid = :definitionid)",
+                ['definitionid' => $definitionid]
+            );
+        }
         $DB->delete_records($this->criteriatable, ['definitionid' => $definitionid]);
     }
 }
