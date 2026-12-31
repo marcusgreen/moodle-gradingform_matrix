@@ -760,7 +760,7 @@ final class results_test extends \advanced_testcase {
     public function test_unsupported_area_lists_item_ids(): void {
         $controller = $this->create_controller('mod_assign', 'unknownarea');
         $this->grade($controller, 42, ['**Spelling**' => 1, 'Layout' => 1]);
-        $this->assertFalse($controller->item_resolver()->supported());
+        $this->assertFalse($controller->item_resolver()->is_supported());
 
         $rows = $this->rows($controller);
         $this->assertCount(1, $rows);

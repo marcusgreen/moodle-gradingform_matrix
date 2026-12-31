@@ -83,7 +83,7 @@ if ($manager->get_active_method() !== 'matrix') {
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('results', 'gradingform_matrix'));
 echo html_writer::tag('p', get_string('resultsintro', 'gradingform_matrix'));
-if (!$resolver->supported()) {
+if (!$resolver->is_supported()) {
     echo $OUTPUT->notification(get_string('resultsunsupported', 'gradingform_matrix'), 'info');
 }
 if ($large) {

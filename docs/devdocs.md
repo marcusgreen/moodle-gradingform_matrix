@@ -180,7 +180,7 @@ to it, and so does the activity's menu. Core grade exports hold only the final g
 - Anonymous people are listed by participant number, never by user id, and without groups.
 - `classes/local/results_columns.php` keeps the kinds of column a user has hidden in the user preference
   `gradingform_matrix_results_hidden`. The report reads it itself, so the page, its AJAX reloads and the download
-  always agree. A new column needs a kind in `KINDS` and a `shows()` check in the report. If level, points and
+  always agree. A new column needs a kind in `KINDS` and a `register_kind()` check in the report. If level, points and
   remark are all hidden, the query has no joins for criteria. This is not access control.
 - Only the instance that counts is listed: active, or waiting for a regrade. Drafts and
   history are left out.
@@ -202,7 +202,7 @@ to it, and so does the activity's menu. Core grade exports hold only the final g
   renderer's `plain_text()`, remarks through `remark_html()`, or `remark_plain_text()` in a file.
 - Each criterion needs one join. MySQL and MariaDB allow 61 tables in a query, so a form can have
   about 55 criteria before the page fails.
-- `item_resolver` also decides what the current user may see: `anonymous()` hides names and
+- `item_resolver` also decides what the current user may see: `is_anonymous()` hides names and
   identity fields while an assignment's submissions are anonymous (unless the user has
   `mod/assign:viewblinddetails`), and `visible_user_ids()` limits rows to the user's own groups
   with separate groups. The report applies both in `initialise()`, so they also hold when the

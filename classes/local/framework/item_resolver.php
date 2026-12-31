@@ -60,7 +60,7 @@ class item_resolver {
      *
      * @return bool
      */
-    public function supported(): bool {
+    public function is_supported(): bool {
         return $this->table() !== null;
     }
 
@@ -84,7 +84,7 @@ class item_resolver {
      *
      * @return bool
      */
-    public function anonymous(): bool {
+    public function is_anonymous(): bool {
         global $DB;
         $cm = $this->course_module();
         if ($this->component !== 'mod_assign' || !$cm || has_capability('mod/assign:viewblinddetails', $this->context)) {
@@ -143,7 +143,7 @@ class item_resolver {
      * @param int[] $groupids the groups to look in
      * @return array[] user id => [group id => true]
      */
-    public function group_members(array $groupids): array {
+    public function groups_by_user(array $groupids): array {
         global $DB;
         $members = [];
         $recordset = $DB->get_recordset_list('groups_members', 'groupid', $groupids, '', 'userid, groupid');
@@ -160,7 +160,7 @@ class item_resolver {
      * @return bool
      */
     public function has_participants(): bool {
-        return $this->component === 'mod_assign' && $this->supported() && $this->course_module();
+        return $this->component === 'mod_assign' && $this->is_supported() && $this->course_module();
     }
 
     /**

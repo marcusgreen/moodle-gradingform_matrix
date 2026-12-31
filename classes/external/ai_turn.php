@@ -93,7 +93,7 @@ class ai_turn extends ai_base {
             'history',
             'proposal'
         ));
-        [$controller, $context] = self::setup($params['areaid']);
+        [$controller, $context] = self::require_area_access($params['areaid']);
         $instruction = trim($params['instruction']);
         if (
             $instruction === '' || \core_text::strlen($instruction) > self::MAX_INSTRUCTION
