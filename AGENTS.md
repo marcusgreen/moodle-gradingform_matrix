@@ -87,9 +87,9 @@ What happens:
 
 ## Adding a field to a criterion or level
 
-Check each of these. A missing one usually loses data without an error, and the existing tests still pass: they don't know
-about the field. So write a test for each way in and out first: save, edit, copy to another activity, export and import,
-backup and restore, the web service and the grading panel.
+Check each of these. A missing one usually loses data without an error. `tests/field_routes_test.php` reads the fields from
+the database, so it finds a new field that is lost when a form is saved, edited, copied, exported and imported, or backed
+up and restored. It doesn't check the editor, the web services, the grading panel or the grade: write tests for those.
 
 1. `db/install.xml`, a step in `db/upgrade.php`, and `version.php`
 2. The field list in `criteria_repository()` in `classes/controller.php`
