@@ -87,18 +87,24 @@ What happens:
 
 ## Adding a field to a criterion or level
 
-Check each of these. A missing one usually loses data without an error.
+Check each of these. A missing one usually loses data without an error. `tests/field_routes_test.php` reads the fields from
+the database, so it finds a new field that is lost when a form is saved, edited, copied, exported and imported, or backed
+up and restored. It doesn't check the editor, the web services, the grading panel or the grade: write tests for those.
 
 1. `db/install.xml`, a step in `db/upgrade.php`, and `version.php`
 2. The field list in `criteria_repository()` in `classes/controller.php`
 3. `matrixeditor.php` (default for a new criterion or level), `renderer.php`, `templates/`, `amd/src/matrixeditor.js`
-4. `definition_validator`, if some values are wrong
+4. `definition_validator`, if some values are wrong. A number that users type also needs `normalise_scores()` in
+   `classes/controller.php`, or a decimal comma such as "1,5" passes the validator and then fails in the database
 5. `external_structures` and the grading panel's `fetch.php`
 6. `backup/moodle2/`: the field lists in the backup class
-7. `definition_exporter` and `definition_importer`, which list the fields one by one
+7. `definition_exporter`, `definition_importer` and `import()` in `definition_transfer`, which list the fields one by one.
+   Give the field a default: CSV files, older exports and AI replies don't have it
 8. The AI assistant's `prompt_builder` and `reply_parser`, if it should suggest values
 9. `classes/privacy/provider.php`, for a field of a filling
-10. Tests: `criteria_repository_test`, `definition_diff_test`, `import_export_test`, and the generator in `tests/generator/`
+10. If it affects the grade: the calculator, everything that calls `level_sum_calculator` directly, `scoremapping.js` and
+    `definition_diff::compare()`. See the traps above
+11. Tests: `criteria_repository_test`, `definition_diff_test`, `import_export_test`, and the generator in `tests/generator/`
 
 ## Checks
 
