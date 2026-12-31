@@ -67,9 +67,9 @@ What happens:
 
 ## Traps
 
-- **A new field can be ignored without an error.** The lists of criterion and level fields are constructor arguments with
-  defaults. Pass the new list to `criteria_repository` **and** to `new definition_diff()` in `update_or_check_matrix()`.
-  Otherwise an edit of only that field counts as "no change" and is not saved.
+- **The lists of criterion and level fields are in one place:** the constructor arguments of `criteria_repository`, set in
+  `criteria_repository()` in the controller. A field that isn't in the list is not loaded, compared or saved, and there is
+  no error. Get the comparison from `criteria_repository()->diff()`, not with `new definition_diff()`.
 - **A change to a new field counts as a text change,** which doesn't ask for regrading. If the field affects the grade, such
   as a weight, make `definition_diff::compare()` report `SCORES_CHANGED`.
 - **Replacing the calculator is not enough** if the possible range changes. `get_min_max_score()` in the controller,
@@ -90,7 +90,7 @@ What happens:
 Check each of these. A missing one usually loses data without an error.
 
 1. `db/install.xml`, a step in `db/upgrade.php`, and `version.php`
-2. The field lists for `criteria_repository` and `definition_diff`, see the traps
+2. The field list in `criteria_repository()` in `classes/controller.php`
 3. `matrixeditor.php` (default for a new criterion or level), `renderer.php`, `templates/`, `amd/src/matrixeditor.js`
 4. `definition_validator`, if some values are wrong
 5. `external_structures` and the grading panel's `fetch.php`

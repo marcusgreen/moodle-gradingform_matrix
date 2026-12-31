@@ -52,6 +52,15 @@ class criteria_repository {
     }
 
     /**
+     * Returns the comparison for the fields that this repository saves.
+     *
+     * @return definition_diff
+     */
+    public function diff(): definition_diff {
+        return new definition_diff($this->criterionfields, $this->levelfields);
+    }
+
+    /**
      * Loads the active definition of an area with its criteria and levels in one query.
      *
      * @param int $areaid
@@ -117,7 +126,7 @@ class criteria_repository {
     public function save(int $definitionid, array $newcriteria, array $currentcriteria): void {
         global $DB;
         $this->require_known_ids($newcriteria, $currentcriteria);
-        $diff = new definition_diff($this->criterionfields, $this->levelfields);
+        $diff = $this->diff();
 
         foreach ($newcriteria as $id => $criterion) {
             $levels = $criterion['levels'] ?? [];

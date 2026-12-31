@@ -27,6 +27,12 @@ namespace gradingform_matrix\local\framework;
 #[\PHPUnit\Framework\Attributes\CoversClass(definition_diff::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(change_summary::class)]
 final class definition_diff_test extends \basic_testcase {
+    /** @var string[] */
+    private const CRITERION_FIELDS = ['sortorder', 'description', 'descriptionformat'];
+
+    /** @var string[] */
+    private const LEVEL_FIELDS = ['score', 'definition', 'definitionformat'];
+
     /** @var array one criterion with levels scored 0, 1 and 2 */
     private const CRITERIA = [
         5 => ['id' => 5, 'sortorder' => 1, 'description' => 'A', 'descriptionformat' => 0, 'levels' => [
@@ -45,7 +51,7 @@ final class definition_diff_test extends \basic_testcase {
      */
     private function compare(callable $modify, bool $lockzeropoints = true): change_summary {
         $definition = (object)['name' => 'n', 'status' => 20, 'usermodified' => 2];
-        return (new definition_diff())->compare(
+        return (new definition_diff(self::CRITERION_FIELDS, self::LEVEL_FIELDS))->compare(
             $definition,
             self::CRITERIA,
             true,
@@ -100,7 +106,7 @@ final class definition_diff_test extends \basic_testcase {
 
     public function test_definition_fields_and_author(): void {
         $current = (object)['name' => 'n', 'usermodified' => 2];
-        $diff = new definition_diff();
+        $diff = new definition_diff(self::CRITERION_FIELDS, self::LEVEL_FIELDS);
         $this->assertSame(
             change_level::TEXT,
             $diff->compare($current, [], true, (object)['name' => 'm'], [], true, 2)->level()

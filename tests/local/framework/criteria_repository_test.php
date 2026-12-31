@@ -94,4 +94,23 @@ final class criteria_repository_test extends \advanced_testcase {
             $this->assertEquals($levels, $DB->get_records('gradingform_matrix_levels'), $name);
         }
     }
+
+    /**
+     * A method's own fields are compared too, so that a change to only such a field is noticed.
+     */
+    public function test_diff_uses_the_fields_of_the_repository(): void {
+        $repository = new criteria_repository('criteria', 'levels', ['description', 'weight'], ['score', 'status']);
+        $stored = [1 => ['description' => 'A', 'weight' => 1, 'levels' => [2 => ['score' => 0, 'status' => 'fail']]]];
+        $compare = fn(array $new): change_level => $repository->diff()
+            ->compare(new \stdClass(), $stored, true, new \stdClass(), $new, true)->level();
+        $this->assertSame(change_level::NONE, $compare($stored));
+
+        $new = $stored;
+        $new[1]['weight'] = 2;
+        $this->assertSame(change_level::TEXT, $compare($new));
+
+        $new = $stored;
+        $new[1]['levels'][2]['status'] = 'pass';
+        $this->assertSame(change_level::TEXT, $compare($new));
+    }
 }

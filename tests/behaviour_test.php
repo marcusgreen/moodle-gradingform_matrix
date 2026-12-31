@@ -19,6 +19,7 @@ namespace gradingform_matrix;
 use advanced_testcase;
 use context_module;
 use gradingform_controller;
+use gradingform_matrix\local\framework\criteria_repository;
 use gradingform_matrix_controller;
 use tests\gradingform_matrix\generator\criterion;
 use tests\gradingform_matrix\generator\matrix;
@@ -304,6 +305,42 @@ final class behaviour_test extends advanced_testcase {
 
         // Checking must not have changed anything.
         $this->assertEquals(0, $this->change_level($controller, fn($d) => $d));
+    }
+
+    public function test_changes_are_found_in_the_fields_of_the_repository(): void {
+        $created = $this->create_controller(['A' => $this->points(2), 'B' => $this->points(2)]);
+        // Saves the options as the editor does, which is a change by itself.
+        $created->update_definition($created->get_definition_for_editing());
+        $this->assertSame(0, $this->change_level($created, fn($d) => $d));
+        $areaid = $created->get_areaid();
+        // Without sortorder in the repository's fields, a new order is not a change.
+        $controller = new class ($this->context, 'mod_assign', 'submissions', $areaid) extends gradingform_matrix_controller {
+            /**
+             * Returns a repository with other fields than the plugin's own.
+             *
+             * @return criteria_repository
+             */
+            protected function criteria_repository(): criteria_repository {
+                $fields = ['description', 'descriptionformat'];
+                return new criteria_repository('gradingform_matrix_criteria', 'gradingform_matrix_levels', $fields);
+            }
+
+            /**
+             * Returns the name of the method, which core reads from the class name.
+             *
+             * @return string
+             */
+            protected function get_method_name() {
+                return 'matrix';
+            }
+        };
+        $reorder = function ($d) {
+            [$cid] = $this->first($d);
+            $d->matrix['criteria'][$cid]['sortorder'] = 9;
+            return $d;
+        };
+        $this->assertSame(1, $this->change_level($created, $reorder));
+        $this->assertSame(0, $this->change_level($controller, $reorder));
     }
 
     public function test_update_definition_persists_changes(): void {
