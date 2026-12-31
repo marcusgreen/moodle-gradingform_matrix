@@ -28,7 +28,6 @@ use gradingform_matrix\local\framework\ai\prompt_builder;
 use gradingform_matrix\local\framework\ai\reply_parser;
 use gradingform_matrix\local\framework\change_level;
 use gradingform_matrix\local\framework\criteria_repository;
-use gradingform_matrix\local\framework\definition_diff;
 use gradingform_matrix\local\framework\definition_exporter;
 use gradingform_matrix\local\framework\definition_importer;
 use gradingform_matrix\local\framework\definition_transfer;
@@ -186,7 +185,7 @@ class gradingform_matrix_controller extends gradingform_controller {
         $currentcriteria = $currentdefinition->matrix_criteria;
         $newcriteria = empty($newdefinition->matrix['criteria']) ? [] : self::normalise_scores($newdefinition->matrix['criteria']);
 
-        $summary = (new definition_diff())->compare(
+        $summary = $this->criteria_repository()->diff()->compare(
             $currentdefinition,
             $currentcriteria,
             !empty($this->get_options()['lockzeropoints']),

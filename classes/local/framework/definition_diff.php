@@ -31,16 +31,16 @@ final class definition_diff {
     private const DEFINITION_FIELDS = ['status', 'description', 'descriptionformat', 'name', 'options'];
 
     /**
-     * Constructor.
+     * Constructor. Use {@see criteria_repository::diff()}, so that the same fields are compared and saved.
      *
      * @param string[] $criterionfields criterion fields that can be edited
      * @param string[] $levelfields level fields that can be edited; 'score' changes count as score changes
      */
     public function __construct(
         /** @var string[] criterion fields that can be edited */
-        private readonly array $criterionfields = ['sortorder', 'description', 'descriptionformat'],
+        private readonly array $criterionfields,
         /** @var string[] level fields that can be edited */
-        private readonly array $levelfields = ['score', 'definition', 'definitionformat'],
+        private readonly array $levelfields,
     ) {
     }
 
