@@ -66,25 +66,24 @@ final class definition_diff {
      *
      * @param \stdClass $current stored definition record
      * @param array $currentcriteria stored criteria, with levels if the method has them
-     * @param bool $currentlockzeropoints stored 'lockzeropoints' option
      * @param \stdClass $new submitted definition record (options already JSON-encoded)
      * @param array $newcriteria submitted criteria, with levels if the method has them
-     * @param bool $newlockzeropoints submitted 'lockzeropoints' option
      * @param int|null $usermodified user saving the definition
+     * @param bool $calculationchanged whether something else changes how grades are calculated, such as an option of the
+     *     grading method. Counts as a score change
      * @return change_summary
      */
     public function compare(
         \stdClass $current,
         array $currentcriteria,
-        bool $currentlockzeropoints,
         \stdClass $new,
         array $newcriteria,
-        bool $newlockzeropoints,
-        ?int $usermodified = null
+        ?int $usermodified = null,
+        bool $calculationchanged = false
     ): change_summary {
         $summary = new change_summary();
 
-        if ($newlockzeropoints != $currentlockzeropoints) {
+        if ($calculationchanged) {
             $summary->add(change_level::SCORES_CHANGED);
         }
 
