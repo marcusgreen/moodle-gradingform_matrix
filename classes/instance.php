@@ -19,6 +19,7 @@
  *
  * @package    gradingform_matrix
  * @copyright  2011 David Mudrak <david@moodle.com>
+ * @copyright  2026 Marcus Green (changes for Matrix)
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -39,6 +40,7 @@ require_once($CFG->dirroot . '/grade/grading/form/lib.php');
  *
  * @package    gradingform_matrix
  * @copyright  2011 Marina Glancy
+ * @copyright  2026 Marcus Green (changes for Matrix)
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class gradingform_matrix_instance extends gradingform_instance {
