@@ -162,4 +162,99 @@ final class criteria_repository_test extends \advanced_testcase {
         $this->expectExceptionMessage('wieght');
         $repository->diff();
     }
+
+    /**
+     * Criteria without levels, such as those of a marking guide, are saved, loaded, compared and deleted.
+     */
+    public function test_criteria_without_levels(): void {
+        global $DB;
+        $this->resetAfterTest();
+        // Matrix has no table without levels, so this makes one like that of a marking guide.
+        $name = 'gradingform_matrix_nolevels';
+        $table = new \xmldb_table($name);
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('definitionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('sortorder', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        foreach (['description', 'markers'] as $field) {
+            $table->add_field($field, XMLDB_TYPE_TEXT);
+            $table->add_field($field . 'format', XMLDB_TYPE_INTEGER, '2');
+        }
+        $table->add_field('maxscore', XMLDB_TYPE_NUMBER, '10, 5', null, XMLDB_NOTNULL);
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $DB->get_manager()->create_temp_table($table);
+        try {
+            $this->check_criteria_without_levels($name);
+        } finally {
+            $DB->get_manager()->drop_table($table);
+        }
+    }
+
+    /**
+     * Checks saving, loading, comparing and deleting criteria without levels.
+     *
+     * @param string $table criteria table, without prefix
+     */
+    protected function check_criteria_without_levels(string $table): void {
+        global $DB;
+        $fields = ['sortorder', 'description', 'descriptionformat', 'markers', 'markersformat', 'maxscore'];
+        $repository = new criteria_repository($table, null, $fields, gradefields: ['maxscore']);
+        $definition = ['method' => 'matrix', 'timecreated' => 1, 'usercreated' => 2, 'timemodified' => 1, 'usermodified' => 2];
+        $definitionid = $DB->insert_record('grading_definitions', ['areaid' => 1001] + $definition);
+        $otherid = $DB->insert_record('grading_definitions', ['areaid' => 1002] + $definition);
+        $load = fn(int $areaid = 1001): array => $repository->load($areaid, 'matrix')[1];
+        $this->assertSame([], $load());
+
+        $repository->save($definitionid, [
+            'NEWID1' => ['sortorder' => 2, 'description' => 'B', 'maxscore' => 5],
+            'NEWID2' => ['sortorder' => 1, 'description' => 'A', 'markers' => 'For markers', 'maxscore' => 10],
+        ], []);
+        $repository->save($otherid, ['NEWID1' => ['sortorder' => 1, 'description' => 'Other', 'maxscore' => 1]], []);
+        $stored = $load();
+        $this->assertSame(['A', 'B'], array_column($stored, 'description'));
+        $first = array_key_first($stored);
+        $second = array_key_last($stored);
+        $this->assertArrayNotHasKey('levels', $stored[$first]);
+        // Every text without a format is stored as Markdown.
+        $this->assertEquals(FORMAT_MARKDOWN, $stored[$first]['descriptionformat']);
+        $this->assertEquals(FORMAT_MARKDOWN, $stored[$first]['markersformat']);
+
+        $compare = fn(array $new): change_level => $repository->diff()
+            ->compare(new \stdClass(), $stored, true, new \stdClass(), $new, true)->level();
+        $this->assertSame(change_level::NONE, $compare($stored));
+        $new = $stored;
+        $new[$first]['description'] = 'Changed';
+        $this->assertSame(change_level::TEXT, $compare($new));
+        $new[$first]['maxscore'] = 20;
+        $this->assertSame(change_level::SCORES_CHANGED, $compare($new));
+        $this->assertSame(change_level::CRITERIA_ADDED, $compare($stored + ['NEWID1' => ['maxscore' => 1]]));
+        unset($new[$second]);
+        $this->assertSame(change_level::SCORES_CHANGED, $compare(array_diff_key($stored, [$second => true])));
+
+        // Another definition's criterion and any level are refused, and nothing is written.
+        $refused = [
+            'foreign criterion' => $new + [array_key_first($load(1002)) => ['description' => 'Changed']],
+            'new level' => [$first => $new[$first] + ['levels' => ['NEWID1' => ['score' => 1]]]],
+            'level by id' => [$first => $new[$first] + ['levels' => [1 => ['score' => 1]]]],
+        ];
+        foreach ($refused as $name => $submitted) {
+            try {
+                $repository->save($definitionid, $submitted, $stored);
+                $this->fail("Not rejected: $name");
+            } catch (\moodle_exception $e) {
+                $this->assertSame('invalidrecordunknown', $e->errorcode, $name);
+            }
+            $this->assertEquals($stored, $load(), $name);
+        }
+
+        // Changes the first criterion and removes the second.
+        $repository->save($definitionid, $new, $stored);
+        $saved = $load();
+        $this->assertSame([$first], array_keys($saved));
+        $this->assertSame('Changed', $saved[$first]['description']);
+        $this->assertEquals(20, $saved[$first]['maxscore']);
+
+        $repository->delete_for_definition($definitionid);
+        $this->assertSame([], $load());
+        $this->assertCount(1, $load(1002));
+    }
 }
