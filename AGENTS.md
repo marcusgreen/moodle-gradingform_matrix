@@ -71,7 +71,7 @@ What happens:
   `criteria_repository()` in the controller. A field that isn't in the list is not loaded, compared or saved, and there is
   no error. Get the comparison from `criteria_repository()->diff()`, not with `new definition_diff()`.
 - **A change to a new field counts as a text change,** which doesn't ask for regrading. If the field affects the grade, such
-  as a weight, make `definition_diff::compare()` report `SCORES_CHANGED`.
+  as a weight, also name it in the `gradefields` argument of `criteria_repository`.
 - **Replacing the calculator is not enough** if the possible range changes. `get_min_max_score()` in the controller,
   `score_mapping_summary()` in the renderer and the results report call `level_sum_calculator` directly.
 - **The score-to-grade summary is calculated twice,** in PHP (`level_sum_calculator::lowest_grade_fraction()`) and in
@@ -103,7 +103,7 @@ up and restored. It doesn't check the editor, the web services, the grading pane
 8. The AI assistant's `prompt_builder` and `reply_parser`, if it should suggest values
 9. `classes/privacy/provider.php`, for a field of a filling
 10. If it affects the grade: the calculator, everything that calls `level_sum_calculator` directly, `scoremapping.js` and
-    `definition_diff::compare()`. See the traps above
+    `gradefields` in `criteria_repository()`. See the traps above
 11. Tests: `criteria_repository_test`, `definition_diff_test`, `import_export_test`, and the generator in `tests/generator/`
 
 ## Checks

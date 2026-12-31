@@ -34,14 +34,21 @@ final class definition_diff {
      * Constructor. Use {@see criteria_repository::diff()}, so that the same fields are compared and saved.
      *
      * @param string[] $criterionfields criterion fields that can be edited
-     * @param string[] $levelfields level fields that can be edited; 'score' changes count as score changes
+     * @param string[] $levelfields level fields that can be edited
+     * @param string[] $gradefields which of these fields affect the grade, besides a level's score
      */
     public function __construct(
         /** @var string[] criterion fields that can be edited */
         private readonly array $criterionfields,
         /** @var string[] level fields that can be edited */
         private readonly array $levelfields,
+        /** @var string[] which of these fields affect the grade, besides a level's score */
+        private readonly array $gradefields,
     ) {
+        // Without this, a misspelt name would mean that regrading is never asked for.
+        if ($unknown = array_diff($gradefields, $criterionfields, $levelfields)) {
+            throw new \coding_exception('Not a criterion or level field: ' . implode(', ', $unknown));
+        }
     }
 
     /**
@@ -88,9 +95,7 @@ final class definition_diff {
                 $summary->add(change_level::CRITERIA_ADDED);
             } else {
                 $stored = $currentcriteria[$id] ?? ['levels' => []];
-                if ($this->changed_fields($this->criterionfields, $criterion, $stored)) {
-                    $summary->add(change_level::TEXT);
-                }
+                $this->add_field_changes($summary, $this->changed_fields($this->criterionfields, $criterion, $stored));
                 foreach ($stored['levels'] as $levelid => $storedlevel) {
                     if ($maxscore === null || $maxscore < $storedlevel['score']) {
                         $maxscore = $storedlevel['score'];
@@ -113,12 +118,10 @@ final class definition_diff {
                         $level,
                         $currentcriteria[$id]['levels'][$levelid] ?? []
                     );
-                    if ($changed) {
-                        if (in_array('score', $changed)) {
-                            $summary->add(change_level::SCORES_CHANGED);
-                        }
-                        $summary->add(change_level::TEXT);
+                    if (in_array('score', $changed)) {
+                        $summary->add(change_level::SCORES_CHANGED);
                     }
+                    $this->add_field_changes($summary, $changed);
                 }
             }
         }
@@ -139,6 +142,21 @@ final class definition_diff {
         }
 
         return $summary;
+    }
+
+    /**
+     * Records changed fields: as a text change, and also as a score change if one of them affects the grade.
+     *
+     * @param change_summary $summary
+     * @param string[] $changed names of the changed fields
+     */
+    private function add_field_changes(change_summary $summary, array $changed): void {
+        if ($changed) {
+            $summary->add(change_level::TEXT);
+        }
+        if (array_intersect($changed, $this->gradefields)) {
+            $summary->add(change_level::SCORES_CHANGED);
+        }
     }
 
     /**
