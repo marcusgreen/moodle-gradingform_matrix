@@ -46,19 +46,18 @@ final class definition_diff_test extends \basic_testcase {
      * Compares the stored criteria with a modified copy.
      *
      * @param callable $modify receives and returns the criteria
-     * @param bool $lockzeropoints submitted lockzeropoints option
+     * @param bool $calculationchanged
      * @return change_summary
      */
-    private function compare(callable $modify, bool $lockzeropoints = true): change_summary {
+    private function compare(callable $modify, bool $calculationchanged = false): change_summary {
         $definition = (object)['name' => 'n', 'status' => 20, 'usermodified' => 2];
         return (new definition_diff(self::CRITERION_FIELDS, self::LEVEL_FIELDS, []))->compare(
             $definition,
             self::CRITERIA,
-            true,
             clone $definition,
             $modify(self::CRITERIA),
-            $lockzeropoints,
-            2
+            2,
+            $calculationchanged
         );
     }
 
@@ -85,7 +84,7 @@ final class definition_diff_test extends \basic_testcase {
             return $c;
         })->level());
 
-        $this->assertSame(change_level::SCORES_CHANGED, $this->compare(fn($c) => $c, false)->level());
+        $this->assertSame(change_level::SCORES_CHANGED, $this->compare(fn($c) => $c, true)->level());
 
         $summary = $this->compare(function ($c) {
             unset($c[5]['levels'][50]);
@@ -109,11 +108,11 @@ final class definition_diff_test extends \basic_testcase {
         $diff = new definition_diff(self::CRITERION_FIELDS, self::LEVEL_FIELDS, []);
         $this->assertSame(
             change_level::TEXT,
-            $diff->compare($current, [], true, (object)['name' => 'm'], [], true, 2)->level()
+            $diff->compare($current, [], (object)['name' => 'm'], [], 2)->level()
         );
         $this->assertSame(
             change_level::TEXT,
-            $diff->compare($current, [], true, (object)['name' => 'n'], [], true, 3)->level()
+            $diff->compare($current, [], (object)['name' => 'n'], [], 3)->level()
         );
     }
 }

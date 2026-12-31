@@ -102,7 +102,7 @@ final class criteria_repository_test extends \advanced_testcase {
         $repository = new criteria_repository('criteria', 'levels', ['description', 'weight'], ['score', 'status']);
         $stored = [1 => ['description' => 'A', 'weight' => 1, 'levels' => [2 => ['score' => 0, 'status' => 'fail']]]];
         $compare = fn(array $new): change_level => $repository->diff()
-            ->compare(new \stdClass(), $stored, true, new \stdClass(), $new, true)->level();
+            ->compare(new \stdClass(), $stored, new \stdClass(), $new)->level();
         $this->assertSame(change_level::NONE, $compare($stored));
 
         $new = $stored;
@@ -129,7 +129,7 @@ final class criteria_repository_test extends \advanced_testcase {
         // The database returns numbers as strings with all their decimals.
         $stored = [1 => ['description' => 'A', 'weight' => '1.00000', 'levels' => $levels]];
         $compare = fn(array $new): change_level => $repository->diff()
-            ->compare(new \stdClass(), $stored, true, new \stdClass(), $new, true)->level();
+            ->compare(new \stdClass(), $stored, new \stdClass(), $new)->level();
 
         $new = $stored;
         $new[1]['weight'] = 1.0;
@@ -219,7 +219,7 @@ final class criteria_repository_test extends \advanced_testcase {
         $this->assertEquals(FORMAT_MARKDOWN, $stored[$first]['markersformat']);
 
         $compare = fn(array $new): change_level => $repository->diff()
-            ->compare(new \stdClass(), $stored, true, new \stdClass(), $new, true)->level();
+            ->compare(new \stdClass(), $stored, new \stdClass(), $new)->level();
         $this->assertSame(change_level::NONE, $compare($stored));
         $new = $stored;
         $new[$first]['description'] = 'Changed';
