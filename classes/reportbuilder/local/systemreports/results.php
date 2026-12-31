@@ -153,7 +153,7 @@ class results extends system_report {
      * @param string $kind
      * @return bool
      */
-    private function shows(string $kind): bool {
+    private function register_kind(string $kind): bool {
         $this->kinds[] = $kind;
         return !in_array($kind, results_columns::hidden());
     }
@@ -286,7 +286,7 @@ class results extends system_report {
     private function add_group_condition(item_resolver $resolver): void {
         $visible = $resolver->visible_user_ids();
         if ($visible !== null) {
-            $this->add_user_condition($resolver->supported() ? $visible : []);
+            $this->add_user_condition($resolver->is_supported() ? $visible : []);
         }
     }
 
@@ -296,14 +296,14 @@ class results extends system_report {
      * @param item_resolver $resolver
      */
     private function add_student_columns(item_resolver $resolver): void {
-        if (!$resolver->supported()) {
+        if (!$resolver->is_supported()) {
             $this->add_result_column('itemid', new lang_string('resultsitemid', 'gradingform_matrix'), column::TYPE_INTEGER)
                 ->add_field('gi.itemid')
                 ->set_is_sortable(true);
             $this->set_initial_sort_column(self::ENTITY . ':itemid', SORT_ASC);
             return;
         }
-        if ($resolver->anonymous()) {
+        if ($resolver->is_anonymous()) {
             // Sorted by the number on the screen. The order of the user ids would say something about who the users are.
             $userids = $this->graded_user_ids($resolver);
             if ($this->with_ungraded()) {
@@ -324,7 +324,7 @@ class results extends system_report {
         $this->add_column_from_entity('user:fullname');
         $this->add_filter_from_entity('user:fullname');
         $identitycolumns = $user->get_identity_columns($this->get_context());
-        if ($identitycolumns && $this->shows('identity')) {
+        if ($identitycolumns && $this->register_kind('identity')) {
             foreach ($identitycolumns as $column) {
                 $this->add_column($column);
             }
@@ -349,8 +349,8 @@ class results extends system_report {
             return;
         }
         $title = new lang_string('groups');
-        if ($this->shows('groups')) {
-            $members = $resolver->group_members(array_keys($groups));
+        if ($this->register_kind('groups')) {
+            $members = $resolver->groups_by_user(array_keys($groups));
             $this->add_result_column('groups', $title, column::TYPE_INTEGER)
                 ->add_field($this->useridfield, 'groupsuserid')
                 ->add_callback(fn($userid): string => implode(', ', array_intersect_key($groups, $members[$userid] ?? [])));
@@ -363,7 +363,7 @@ class results extends system_report {
      * Adds who graded the item, when, and whether the grade still counts.
      */
     private function add_grading_columns(): void {
-        if ($this->shows('grader')) {
+        if ($this->register_kind('grader')) {
             $grader = (new user())->set_entity_name('grader')
                 ->set_entity_title(new lang_string('resultsgrader', 'gradingform_matrix'));
             $graderalias = $grader->get_table_alias('user');
@@ -372,7 +372,7 @@ class results extends system_report {
             $this->add_column_from_entity('grader:fullname')->set_title(new lang_string('resultsgrader', 'gradingform_matrix'));
         }
 
-        if ($this->shows('timemodified')) {
+        if ($this->register_kind('timemodified')) {
             $this->add_result_column(
                 'timemodified',
                 new lang_string('resultstimemodified', 'gradingform_matrix'),
@@ -394,7 +394,7 @@ class results extends system_report {
         }
         $statussql = 'COALESCE(gi.status, ' . self::STATUS_UNGRADED . ')';
         $title = new lang_string('resultsstatus', 'gradingform_matrix');
-        if ($this->shows('status')) {
+        if ($this->register_kind('status')) {
             $this->add_result_column('status', $title, column::TYPE_INTEGER)
                 ->add_field($statussql, 'status')
                 ->set_is_sortable(true)
@@ -429,14 +429,14 @@ class results extends system_report {
             $name = $totext($criterion, 'description');
             $levels = array_map(fn($level) => $totext($level, 'definition'), $criterion['levels']);
 
-            if ($this->shows('level')) {
+            if ($this->register_kind('level')) {
                 $this->add_result_column("c{$id}level", new lang_string('resultslevel', 'gradingform_matrix', $name))
                     ->add_join($join)
                     ->add_field("{$alias}.levelid")
                     ->add_callback(fn($levelid): string => $levels[$levelid ?? 0] ?? '');
             }
 
-            if ($this->shows('points')) {
+            if ($this->register_kind('points')) {
                 $this->add_result_column(
                     "c{$id}points",
                     new lang_string('resultspoints', 'gradingform_matrix', $name),
@@ -450,7 +450,7 @@ class results extends system_report {
                     ->add_callback($this->number(...));
             }
 
-            if ($enableremarks && $this->shows('remark')) {
+            if ($enableremarks && $this->register_kind('remark')) {
                 $this->add_result_column("c{$id}remark", new lang_string('resultsremark', 'gradingform_matrix', $name))
                     ->add_join($join)
                     ->add_field("{$alias}.remark")
@@ -471,14 +471,14 @@ class results extends system_report {
                           FROM {gradingform_matrix_fillings} fil
                           JOIN {gradingform_matrix_levels} lev ON lev.id = fil.levelid AND lev.criterionid = fil.criterionid
                          WHERE fil.instanceid = gi.id) END";
-        if ($this->shows('total')) {
+        if ($this->register_kind('total')) {
             $this->add_result_column('total', new lang_string('resultstotal', 'gradingform_matrix'), column::TYPE_FLOAT)
                 ->add_field($totalsql, 'total')
                 ->set_is_sortable(true)
                 ->add_callback($this->number(...));
         }
 
-        if ($this->shows('grade')) {
+        if ($this->register_kind('grade')) {
             $bounds = level_sum_calculator::score_bounds($this->controller()->get_definition()->matrix_criteria);
             $options = $this->controller()->get_options();
             $this->add_result_column('grade', new lang_string('resultsgrade', 'gradingform_matrix'), column::TYPE_FLOAT)

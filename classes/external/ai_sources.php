@@ -49,7 +49,7 @@ class ai_sources extends ai_base {
      */
     public static function execute(int $areaid): array {
         ['areaid' => $areaid] = self::validate_parameters(self::execute_parameters(), ['areaid' => $areaid]);
-        [$controller, $context] = self::setup($areaid);
+        [$controller, $context] = self::require_area_access($areaid);
         $backend = self::backend($context);
         $source = self::content_source($context);
 

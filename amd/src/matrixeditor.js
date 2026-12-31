@@ -538,7 +538,7 @@ class MatrixEditor {
     }
 
     /**
-     * Reassign first/last/odd/even classes, level widths and criterion sort orders.
+     * Reassign first/last/odd/even classes and criterion sort orders.
      *
      * @param {String} elementsStr CSS selector for the elements to renumber.
      */
