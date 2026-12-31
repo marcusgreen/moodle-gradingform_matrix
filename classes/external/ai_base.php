@@ -36,7 +36,7 @@ abstract class ai_base extends external_api {
      * @param int $areaid
      * @return array [gradingform_matrix_controller, \context]
      */
-    protected static function setup(int $areaid): array {
+    protected static function require_area_access(int $areaid): array {
         global $CFG;
         require_once($CFG->dirroot . '/grade/grading/lib.php');
         // The controller and renderer classes are not autoloaded.

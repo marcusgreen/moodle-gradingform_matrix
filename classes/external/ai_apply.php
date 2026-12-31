@@ -51,7 +51,7 @@ class ai_apply extends ai_base {
      */
     public static function execute(int $areaid, string $proposal): array {
         $params = self::validate_parameters(self::execute_parameters(), compact('areaid', 'proposal'));
-        [$controller] = self::setup($params['areaid']);
+        [$controller] = self::require_area_access($params['areaid']);
         $form = $controller->ai_reply_parser()->validate($params['proposal']);
         $controller->import_definition([
             'name' => $form['name'],
