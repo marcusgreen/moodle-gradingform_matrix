@@ -252,6 +252,21 @@ the purifier keeps multilang spans (`purify_html()` in `lib/weblib.php`).
 - Tests: `tests/renderer_test.php`, `results_test::test_columns_show_the_current_language()`,
   `tests/behat/multilang.feature`. Plan: `docs/multilang-filter-plan.md`.
 
+### Frequently used comments
+
+Comments are stored in `gradingform_matrix_comments`, with the same fields as a criterion without levels, so the
+library's `criteria_repository` saves them: see `comment_repository()` in `classes/controller.php`.
+
+- `update_or_check_matrix()` saves a change to the comments but doesn't report it, so it never asks for regrading. Data
+  without a `comments` key leaves the stored comments alone, and an empty list deletes them.
+- `display_mode::shows_comments()` and `matrix_template()` in `renderer.php` decide who gets them. Keep them out of
+  the modes that students see.
+- They are left out of `get_external_definition_details()`, because core's `core_grading_get_definitions` gives students
+  everything in it.
+- The editor's list is `templates/comments.mustache` and `amd/src/local/comments.js`. Without JavaScript its buttons submit
+  the form, and `prepare_comments()` in `matrixeditor.php` does the work.
+- The button and the list to choose from are in the library: `local_gradinglib/commentchooser`.
+
 ## Building a new grading method on this code
 
 Build on the library plugin [`local_gradinglib`](https://github.com/marcusgreen/moodle-local_gradinglib), and set

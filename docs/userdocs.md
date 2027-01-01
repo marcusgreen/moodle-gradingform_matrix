@@ -286,6 +286,21 @@ the name of a downloaded file.
 
 Rubric shows criteria, levels and remarks as plain text, so it shows every language at once.
 
+### 10. Frequently used comments
+
+A form can have a list of comments that markers use often, as in core's Marking guide.
+
+- **To write them:** in the editor, under the criteria, press **Add frequently used comment**. You can change,
+  move and delete comments at any time. This never asks for work to be graded again.
+- **To use them:** when grading, press **Insert frequently used comment** under a remark and choose one. It is
+  added on a new line after anything already there, and you can then change it like any other text.
+
+Comments are plain text and are inserted exactly as written. Students don't see the list, only the remarks. The
+button only shows if the form has comments and allows remarks.
+
+Comments are copied with the form, and are included in backups and in `.json` exports. Spreadsheets and the AI
+assistant leave the form's comments as they are. Whole forum grading doesn't have the button.
+
 ## Choosing Matrix for an activity
 
 1. Open the activity (for example an assignment), then go to **Advanced grading**.

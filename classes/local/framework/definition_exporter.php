@@ -52,6 +52,7 @@ class definition_exporter {
      * @param array $criteria criteria in sort order, each with 'levels'
      * @param array $files files embedded in the description, list of ['filepath', 'filename', 'mimetype', 'content'] with
      *     binary content
+     * @param array $comments frequently used comments in sort order, each with 'description'
      * @return array
      */
     public function to_array(
@@ -60,7 +61,8 @@ class definition_exporter {
         int $descriptionformat,
         array $options,
         array $criteria,
-        array $files = []
+        array $files = [],
+        array $comments = []
     ): array {
         return [
             'formatversion' => self::FORMAT_VERSION,
@@ -70,6 +72,7 @@ class definition_exporter {
             'descriptionformat' => $descriptionformat,
             'options' => $options,
             'criteria' => $this->criteria_to_list($criteria),
+            'comments' => array_map('strval', array_column($comments, 'description')),
             'files' => array_map(fn($file) => [
                 'filepath' => (string)$file['filepath'],
                 'filename' => (string)$file['filename'],
@@ -88,6 +91,7 @@ class definition_exporter {
      * @param array $options display and calculation options
      * @param array $criteria criteria in sort order, each with 'levels'
      * @param array $files files embedded in the description, see {@see to_array()}
+     * @param array $comments frequently used comments in sort order, each with 'description'
      * @return string
      */
     public function to_json(
@@ -96,10 +100,11 @@ class definition_exporter {
         int $descriptionformat,
         array $options,
         array $criteria,
-        array $files = []
+        array $files = [],
+        array $comments = []
     ): string {
         return json_encode(
-            $this->to_array($name, $description, $descriptionformat, $options, $criteria, $files),
+            $this->to_array($name, $description, $descriptionformat, $options, $criteria, $files, $comments),
             JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
         );
     }

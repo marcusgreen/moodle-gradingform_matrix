@@ -50,5 +50,21 @@ function xmldb_gradingform_matrix_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026111800, 'gradingform', 'matrix');
     }
 
+    if ($oldversion < 2027010102) {
+        // Frequently used comments.
+        $table = new xmldb_table('gradingform_matrix_comments');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('definitionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('sortorder', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('description', XMLDB_TYPE_TEXT);
+        $table->add_field('descriptionformat', XMLDB_TYPE_INTEGER, '2');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('fk_definitionid', XMLDB_KEY_FOREIGN, ['definitionid'], 'grading_definitions', ['id']);
+        if (!$DB->get_manager()->table_exists($table)) {
+            $DB->get_manager()->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2027010102, 'gradingform', 'matrix');
+    }
+
     return true;
 }

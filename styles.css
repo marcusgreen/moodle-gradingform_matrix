@@ -295,6 +295,16 @@
     font-weight: bold;
 }
 
+/* Leave room under the remark for the button that inserts a comment. */
+.gradingform_matrix .criterion > .remark:has(.local_gradinglib-opencomments) textarea {
+    height: calc(100% - 2.5rem);
+}
+
+/* Frequently used comments keep the line breaks they were written with. */
+.gradingform_matrix .comment-text {
+    white-space: pre-line;
+}
+
 /* special classes for elements created by matrixeditor.js */
 .gradingform_matrix.editor .hiddenelement {
     display: none;

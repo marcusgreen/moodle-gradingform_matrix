@@ -66,6 +66,7 @@ final class definition_exporter_test extends \basic_testcase {
                     ['score' => 3.0, 'definition' => 'Good'],
                 ]],
             ],
+            'comments' => [],
             'files' => [],
         ], $result);
     }

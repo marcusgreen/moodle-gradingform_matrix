@@ -87,7 +87,8 @@ class definition_transfer {
             (int)$definition->descriptionformat,
             $this->controller->get_options(),
             $definition->{$this->method . '_criteria'},
-            $files
+            $files,
+            $definition->{$this->method . '_comments'} ?? []
         );
     }
 
@@ -128,7 +129,7 @@ class definition_transfer {
     /**
      * Replaces the definition with imported data and saves it as a draft, or as ready for grading.
      *
-     * Values missing from the import (name, description, options) are kept from the current definition.
+     * Values missing from the import (name, description, options, comments) are kept from the current definition.
      * Not allowed once the form has been used for grading, see {@see can_import()}.
      *
      * @param array $data result of {@see definition_importer::from_json()}
@@ -189,6 +190,13 @@ class definition_transfer {
             'options' => $data['options'] ?? $this->controller->get_options(),
             'criteria' => $criteria,
         ];
+        if (isset($data['comments'])) {
+            $comments = [];
+            foreach (array_values($data['comments']) as $index => $text) {
+                $comments['NEWID' . ($index + 1)] = ['description' => $text];
+            }
+            $new->{$this->method}['comments'] = $comments;
+        }
 
         $this->controller->update_definition($new, $usermodified);
     }

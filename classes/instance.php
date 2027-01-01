@@ -229,7 +229,8 @@ class gradingform_matrix_instance extends gradingform_instance {
             );
         }
         $renderer = $this->get_controller()->get_renderer($page);
-        $html .= $renderer->display_matrix($criteria, $options, $mode, $gradingformelement->getName(), $value);
+        $comments = $this->get_controller()->get_definition()->matrix_comments;
+        $html .= $renderer->display_matrix($criteria, $options, $mode, $gradingformelement->getName(), $value, $comments);
         return $html;
     }
 }

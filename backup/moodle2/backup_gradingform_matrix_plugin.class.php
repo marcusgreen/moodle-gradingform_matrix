@@ -56,12 +56,19 @@ class backup_gradingform_matrix_plugin extends backup_gradingform_plugin {
         $level = new backup_nested_element('matrixlevel', ['id'], [
             'score', 'definition', 'definitionformat']);
 
+        $comments = new backup_nested_element('matrixcomments');
+
+        $comment = new backup_nested_element('matrixcomment', ['id'], [
+            'sortorder', 'description', 'descriptionformat']);
+
         // Build elements hierarchy.
 
         $pluginwrapper->add_child($criteria);
         $criteria->add_child($criterion);
         $criterion->add_child($levels);
         $levels->add_child($level);
+        $pluginwrapper->add_child($comments);
+        $comments->add_child($comment);
 
         // Set sources to populate the data.
 
@@ -73,6 +80,11 @@ class backup_gradingform_matrix_plugin extends backup_gradingform_plugin {
         $level->set_source_table(
             'gradingform_matrix_levels',
             ['criterionid' => backup::VAR_PARENTID]
+        );
+
+        $comment->set_source_table(
+            'gradingform_matrix_comments',
+            ['definitionid' => backup::VAR_PARENTID]
         );
 
         // No need to annotate ids or files yet (one day when criterion definition supports

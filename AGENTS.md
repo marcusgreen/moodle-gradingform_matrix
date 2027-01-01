@@ -49,6 +49,7 @@ It is alpha, needs Moodle 5.1 or later (`version.php`), and lives in `public/gra
 | Which edits need regrading | `definition_diff` and `change_level` in the library, `gradefields` in `criteria_repository()` in `classes/controller.php` |
 | Reading and saving criteria and levels | `criteria_repository` in the library |
 | Reading and saving markings | `filling_repository` in the library, `classes/instance.php` |
+| Frequently used comments | `comment_repository()` in `classes/controller.php`, `comments_context()` in `renderer.php`, `amd/src/local/comments.js`. The chooser is `commentchooser.js` in the library |
 | Options of a form | `get_default_options()` in `classes/controller.php`, `options_context()` in `renderer.php` |
 | HTML of the form | `renderer.php` (data), `templates/` (markup), `styles.css` |
 | Which parts show in which mode | `classes/local/framework/display_mode.php` |

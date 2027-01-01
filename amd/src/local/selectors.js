@@ -41,6 +41,7 @@ export const IDS = {
     root: (name) => `matrix-${name}`,
     criterionTemplate: (name) => `matrix-${name}-criterion-template`,
     levelTemplate: (name) => `matrix-${name}-level-template`,
+    comments: (name) => `${name}-comments`,
     criteria: (name) => `${name}-criteria`,
     criterion: (name, criterionid) => `${name}-criteria-${criterionid}`,
     descriptionCell: (name, criterionid) => `${name}-criteria-${criterionid}-description-cell`,

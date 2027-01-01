@@ -24,6 +24,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['addcomment'] = 'Add frequently used comment';
 $string['addcriterion'] = 'Add criterion';
 $string['additionalfeedback'] = 'Additional feedback';
 $string['aiapply'] = 'Apply as draft';
@@ -57,6 +58,13 @@ $string['aiworking'] = 'Waiting for the AI…';
 $string['aiyou'] = 'You';
 $string['alwaysshowdefinition'] = 'Allow users to preview the grading form (otherwise it will only be displayed after grading)';
 $string['backtoediting'] = 'Back to editing';
+$string['comment'] = 'Frequently used comment';
+$string['commentdelete'] = 'Delete comment';
+$string['commentmovedown'] = 'Move comment down';
+$string['commentmoveup'] = 'Move comment up';
+$string['comments'] = 'Frequently used comments';
+$string['comments_desc'] = 'When grading, a marker can insert any of these into a remark. Students don\'t see this list. Empty comments are not saved.';
+$string['confirmdeletecomment'] = 'Are you sure you want to delete this comment?';
 $string['confirmdeletecriterion'] = 'Are you sure you want to delete this criterion?';
 $string['confirmdeletelevel'] = 'Are you sure you want to delete this level?';
 $string['criterion'] = 'Criterion {$a}';

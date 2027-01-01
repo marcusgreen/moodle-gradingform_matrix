@@ -27,6 +27,8 @@
     * tableid: the criteria table
     * criteria: rendered criteria, see gradingform_matrix/criterion
     * addcriterion: optional {name, id, value} when editing
+    * comments: optional, see gradingform_matrix/comments
+    * commentsjson: optional when grading, the frequently used comments to choose from, see local_gradinglib/commentchooser
     * options: optional, see gradingform_matrix/options
 
     Example context (json):
@@ -37,7 +39,7 @@
         "criteria": ""
     }
 }}
-<div id="{{id}}" class="{{class}}">
+<div id="{{id}}" class="{{class}}"{{#commentsjson}} data-local_gradinglib-comments="{{.}}"{{/commentsjson}}>
     <div class="criteria-wrapper">
         <table class="criteria" id="{{tableid}}">
             <caption class="visually-hidden">{{#str}} gradingform, gradingform_matrix {{/str}}</caption>
@@ -49,6 +51,9 @@
             <input type="submit" name="{{name}}" id="{{id}}" class="btn btn-secondary" value="{{value}}">
         </div>
     {{/addcriterion}}
+    {{#comments}}
+        {{> gradingform_matrix/comments }}
+    {{/comments}}
     {{#options}}
         {{> gradingform_matrix/options }}
     {{/options}}

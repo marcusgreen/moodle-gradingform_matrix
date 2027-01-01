@@ -33,6 +33,7 @@ use moodle_exception;
  * {@see from_json()} returns:
  * - 'name', 'description', 'descriptionformat', 'options': values from the file, or null when absent
  * - 'criteria': list of ['description' => string, 'levels' => list of ['score' => float, 'definition' => string]]
+ * - 'comments': list of frequently used comments, or null when absent
  * - 'files': files embedded in the description, list of ['filepath' => string, 'filename' => string,
  *   'content' => binary string]; always empty when there is no description
  *
@@ -116,6 +117,7 @@ class definition_importer {
             'descriptionformat' => $description === null ? null : $format,
             'options' => is_array($data['options'] ?? null) ? $this->clean_options($data['options']) : null,
             'criteria' => $criteria,
+            'comments' => $this->parse_comments($data['comments'] ?? null),
             'files' => $description === null ? [] : $this->parse_files($data['files'] ?? []),
         ];
     }
@@ -127,7 +129,7 @@ class definition_importer {
      * definition and its points. A first row whose first points cell is not a number is a header and is
      * skipped. Empty rows, and empty pairs, are skipped too.
      *
-     * Returns the same structure as {@see from_json()}, with no name, description, options or files.
+     * Returns the same structure as {@see from_json()}, with no name, description, options, comments or files.
      *
      * @param array $rows list of rows, each a list of cells
      * @return array
@@ -172,8 +174,26 @@ class definition_importer {
             'descriptionformat' => null,
             'options' => null,
             'criteria' => $criteria,
+            'comments' => null,
             'files' => [],
         ];
+    }
+
+    /**
+     * Reads the frequently used comments.
+     *
+     * @param mixed $comments
+     * @return string[]|null null when the file has none, as in exports written before there were comments
+     * @throws moodle_exception if it is not a list of texts
+     */
+    protected function parse_comments(mixed $comments): ?array {
+        if ($comments === null) {
+            return null;
+        }
+        if (!is_array($comments) || !array_is_list($comments) || array_filter($comments, fn($text) => !self::is_text($text))) {
+            throw new moodle_exception('importerrorstructure', $this->component);
+        }
+        return array_map(fn($text) => trim((string)$text), $comments);
     }
 
     /**

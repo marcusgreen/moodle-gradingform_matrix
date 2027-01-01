@@ -105,6 +105,16 @@ enum display_mode: int {
     }
 
     /**
+     * Whether the list of frequently used comments is shown. Graders choose from it instead, and the person graded never
+     * sees it.
+     *
+     * @return bool
+     */
+    public function shows_comments(): bool {
+        return $this->shows_options();
+    }
+
+    /**
      * Whether the form's options are shown. Only people who can manage the form see them.
      *
      * @return bool
