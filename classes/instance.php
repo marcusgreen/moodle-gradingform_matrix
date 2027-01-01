@@ -23,9 +23,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use gradingform_matrix\local\framework\filling_repository;
 use gradingform_matrix\local\framework\filling_validator;
-use gradingform_matrix\local\framework\grade_calculator;
+use local_gradinglib\filling_repository;
+use local_gradinglib\grade_calculator;
 
 defined('MOODLE_INTERNAL') || die();
 

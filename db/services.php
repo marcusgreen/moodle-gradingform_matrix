@@ -38,13 +38,6 @@ $functions = [
         'type' => 'write',
         'ajax' => true,
     ],
-    'gradingform_matrix_render_text' => [
-        'classname' => 'gradingform_matrix\\external\\render_text',
-        'description' => 'Render criterion and level texts as Markdown for the grading form editor.',
-        'type' => 'read',
-        'ajax' => true,
-        'capabilities' => 'moodle/grade:managegradingforms',
-    ],
     'gradingform_matrix_ai_sources' => [
         'classname' => 'gradingform_matrix\\external\\ai_sources',
         'description' => 'List the course content the AI assistant can read, and whether it can be used.',

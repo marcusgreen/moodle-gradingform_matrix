@@ -264,7 +264,7 @@ guide got filters and simple HTML in Moodle 4.2 (MDL-31235); rubric did not.
 editor, so bold, italics, lists and line breaks work without an HTML editor. Everything shown
 goes through Moodle's text filters, including multi-language content, accessible names and
 downloads. Remarks keep their line breaks and run through filters, but HTML in them is shown
-as typed. Code: `renderer.php` (`plain_text()`, `remark_html()`), `classes/external/render_text.php`,
+as typed. Code: `renderer.php` (`plain_text()`, `remark_html()`), `render_text` in `local_gradinglib`,
 `classes/controller.php` (`get_download_name()`). Tests: `tests/renderer_test.php`,
 `tests/behat/multilang.feature`. Plan: `docs/multilang-filter-plan.md`.
 

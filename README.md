@@ -119,6 +119,10 @@ tests/                            PHPUnit + Behat + data generators
 
 ## Installation
 
+First install [`local_gradinglib`](https://github.com/marcusgreen/moodle-local_gradinglib) in
+`local/gradinglib`. It holds code shared with other grading methods, and Matrix doesn't install without it. **If you are
+upgrading from a version before 2027010100, install the library before you upgrade.**
+
 Copy this directory to `grade/grading/form/matrix` in the Moodle tree and visit
 **Site administration → Notifications** to install. Then select **Matrix** as the
 grading method on a gradable activity (e.g. Assignment → *Advanced grading*).

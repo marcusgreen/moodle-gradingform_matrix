@@ -27,19 +27,19 @@ use gradingform_matrix\local\framework\ai\assistant;
 use gradingform_matrix\local\framework\ai\backend;
 use gradingform_matrix\local\framework\ai\prompt_builder;
 use gradingform_matrix\local\framework\ai\reply_parser;
-use gradingform_matrix\local\framework\change_level;
-use gradingform_matrix\local\framework\criteria_repository;
 use gradingform_matrix\local\framework\definition_exporter;
 use gradingform_matrix\local\framework\definition_importer;
 use gradingform_matrix\local\framework\definition_transfer;
 use gradingform_matrix\local\framework\display_mode;
 use gradingform_matrix\local\framework\external_structures;
-use gradingform_matrix\local\framework\filling_repository;
 use gradingform_matrix\local\framework\filling_validator;
-use gradingform_matrix\local\framework\grade_calculator;
 use gradingform_matrix\local\framework\item_resolver;
 use gradingform_matrix\local\framework\level_sum_calculator;
 use gradingform_matrix\local\framework\spreadsheet_reader;
+use local_gradinglib\change_level;
+use local_gradinglib\criteria_repository;
+use local_gradinglib\filling_repository;
+use local_gradinglib\grade_calculator;
 
 defined('MOODLE_INTERNAL') || die();
 

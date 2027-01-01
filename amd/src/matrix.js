@@ -25,7 +25,7 @@
  */
 
 import {SELECTORS, IDS} from 'gradingform_matrix/local/selectors';
-import * as Popout from 'gradingform_matrix/local/popout';
+import * as Popout from 'local_gradinglib/popout';
 
 /** Keys that move the selection within a criterion, and the direction they move it in left-to-right pages. */
 const ARROWS = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1};

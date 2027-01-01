@@ -168,7 +168,7 @@ async function record(page) {
   await pause(page, 3500);
 
   // Step 5: resize.
-  const grip = fitem.locator('.gradingform_matrix-resizegrip');
+  const grip = fitem.locator('.local_gradinglib-resizegrip');
   const gc = await centre(grip);
   await ring(page, gc.x, gc.y, 20, 'Resize');
   await caption(page, 'The grip in the bottom right corner resizes the pop-out. Drag it to make room for the form…', 5, 'side');
@@ -193,7 +193,7 @@ async function record(page) {
   await pause(page, 2000);
 
   // Step 6: full screen.
-  const maximise = fitem.locator('.gradingform_matrix-maximise');
+  const maximise = fitem.locator('.local_gradinglib-maximise');
   const mc = await centre(maximise);
   await ring(page, mc.x, mc.y, 22, 'Full screen');
   await caption(page, 'The <b>full screen</b> button, next to the pop-out button, makes the form fill the window.', 6, 'side');
