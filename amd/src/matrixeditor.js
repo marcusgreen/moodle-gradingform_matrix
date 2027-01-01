@@ -33,7 +33,7 @@ import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {SELECTORS, IDS} from 'gradingform_matrix/local/selectors';
 import {formatScore, parseScore} from 'gradingform_matrix/local/score';
-import {renderTexts} from 'gradingform_matrix/repository';
+import {renderTexts} from 'local_gradinglib/repository';
 
 /**
  * Escape a string for safe insertion as text/HTML content.

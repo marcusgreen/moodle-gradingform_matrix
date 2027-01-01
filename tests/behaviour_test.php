@@ -19,8 +19,8 @@ namespace gradingform_matrix;
 use advanced_testcase;
 use context_module;
 use gradingform_controller;
-use gradingform_matrix\local\framework\criteria_repository;
 use gradingform_matrix_controller;
+use local_gradinglib\criteria_repository;
 use tests\gradingform_matrix\generator\criterion;
 use tests\gradingform_matrix\generator\matrix;
 

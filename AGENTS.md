@@ -21,9 +21,8 @@ It is alpha, needs Moodle 5.1 or later (`version.php`), and lives in `public/gra
 - **Don't make another grading method depend on this plugin.** Core offers every installed `gradingform` plugin to teachers
   and has no way to disable one. Depend on the library [`local_gradinglib`](https://github.com/marcusgreen/moodle-local_gradinglib)
   for the code it has, and copy the rest.
-- **Some framework classes are also in `local_gradinglib`,** and this plugin doesn't use those copies yet: the repositories,
-  `definition_diff`, `change_level`, `change_summary` and `grade_calculator`, with the popout and `render_text`. Until it
-  does, make each change to them in both places.
+- **This plugin needs `local_gradinglib`,** in `public/local/gradinglib`. Its rules are in its own `AGENTS.md`. Other methods
+  use it too, so a change there must not break them, and needs its own commit and version.
 - **Don't add a framework for one case.** Add a class, field or option when something uses it.
 - Text on screen comes from `lang/en/gradingform_matrix.php`. Keep the strings in alphabetical order.
 - Escape what users typed. Criteria and levels are Markdown and go through `format_text()`; remarks are plain text, see
@@ -47,14 +46,15 @@ It is alpha, needs Moodle 5.1 or later (`version.php`), and lives in `public/gra
 | How the grade is calculated | `grade_calculator()` in `classes/controller.php`: return your own `grade_calculator`. See the traps below |
 | What a complete or valid marking is | `classes/local/framework/filling_validator.php` |
 | What makes a form ready to use | `classes/local/framework/definition_validator.php` |
-| Which edits need regrading | `classes/local/framework/definition_diff.php`, `change_level.php` |
-| Reading and saving criteria and levels | `classes/local/framework/criteria_repository.php` |
-| Reading and saving markings | `classes/local/framework/filling_repository.php`, `classes/instance.php` |
+| Which edits need regrading | `definition_diff` and `change_level` in the library, `gradefields` in `criteria_repository()` in `classes/controller.php` |
+| Reading and saving criteria and levels | `criteria_repository` in the library |
+| Reading and saving markings | `filling_repository` in the library, `classes/instance.php` |
 | Options of a form | `get_default_options()` in `classes/controller.php`, `options_context()` in `renderer.php` |
 | HTML of the form | `renderer.php` (data), `templates/` (markup), `styles.css` |
 | Which parts show in which mode | `classes/local/framework/display_mode.php` |
 | Editor | `edit.php`, `edit_form.php`, `matrixeditor.php`, `amd/src/matrixeditor.js` |
 | Grading in the browser | `amd/src/matrix.js` |
+| Popout's maximise button and resize grip, text previews in the editor | `popout.js`, `repository.js` and `external/render_text.php` in the library |
 | Grading panel (whole forum grading) | `classes/grades/.../fetch.php` and `store.php`, `templates/grades/grader/gradingpanel.mustache` |
 | Import and export | `definition_exporter.php`, `definition_importer.php`, `definition_transfer.php`, `spreadsheet_reader.php` in the framework |
 | AI assistant | `classes/local/framework/ai/`, `classes/external/ai_*.php`, `amd/src/local/aiassistant.js` |
@@ -108,7 +108,7 @@ up and restored. It doesn't check the editor, the web services, the grading pane
 9. `classes/privacy/provider.php`, for a field of a filling
 10. If it affects the grade: the calculator, everything that calls `level_sum_calculator` directly, `scoremapping.js` and
     `gradefields` in `criteria_repository()`. See the traps above
-11. Tests: `criteria_repository_test`, `definition_diff_test`, `import_export_test`, and the generator in `tests/generator/`
+11. Tests: `behaviour_test`, `import_export_test`, and the generator in `tests/generator/`
 
 ## Checks
 

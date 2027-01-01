@@ -134,7 +134,7 @@ final class renderer_test extends \advanced_testcase {
 
     public function test_new_criteria_and_levels_are_stored_as_markdown(): void {
         global $DB;
-        $repository = new \gradingform_matrix\local\framework\criteria_repository(
+        $repository = new \local_gradinglib\criteria_repository(
             'gradingform_matrix_criteria',
             'gradingform_matrix_levels'
         );

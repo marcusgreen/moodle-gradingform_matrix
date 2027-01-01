@@ -14,10 +14,11 @@
 > - **Type:** it is a `local_` plugin, not `tool_`. `local_` is the usual type for shared code, and the library has no admin
 >   tools. Core also loads the `settings.php` of a `local_` plugin, so *Site settings in the admin tree* still works.
 > - **Order:** it was split off before the rubric_ranges port.
->   A fork of core's marking guide, not released yet, was the second method that tested the classes instead. It has no levels, which changed `criteria_repository` and `definition_diff`.
+>   A fork of core's marking guide, not released yet, was the second method that tested the classes instead. It has no
+>   levels, which changed `criteria_repository` and `definition_diff`.
 >
-> The library holds only what both methods use. The marking guide fork uses it. Matrix still has its own copies, and is to switch
-> next. The rest of this document is the reasoning at the time, apart from the table of steps.
+> The library holds only what both methods use, and both now depend on it. Matrix keeps the rest in
+> `classes/local/framework/`. The rest of this document is the reasoning at the time, apart from the table of steps.
 
 **Short answer:** yes, that is the right end state. Split right after the rubric_ranges port
 works, not before. This matches the recommendation in [`REFACTORING.md`](../REFACTORING.md)
@@ -63,8 +64,8 @@ section 10.
 | Remove matrix references from `classes/local/framework/` | Done for `definition_importer` (see below) |
 | Add a check (PHPUnit or CI) that fails if `classes/local/framework/` mentions `gradingform_matrix` outside the `namespace` and `@package` lines | Done in the library: `tests/independence_test.php` fails if its code names a grading method |
 | Use the code in a second method | Done with a fork of core's marking guide. rubric_ranges is still to do |
-| Extract the library plugin | Done. The marking guide fork depends on it; Matrix is next |
-| Move method settings into the admin tree through the library (see *Site settings in the admin tree*) | To do, after Matrix has switched |
+| Extract the library plugin | Done. Matrix and the marking guide fork depend on it |
+| Move method settings into the admin tree through the library (see *Site settings in the admin tree*) | To do |
 
 ## Plugin type: tool_
 

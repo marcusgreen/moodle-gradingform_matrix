@@ -16,6 +16,8 @@
 
 namespace gradingform_matrix\local\framework;
 
+use local_gradinglib\grade_calculator;
+
 /**
  * Sums the scores of the selected levels and scales the total to the grade range.
  *

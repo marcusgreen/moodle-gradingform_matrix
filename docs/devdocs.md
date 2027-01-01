@@ -65,16 +65,17 @@ Each fork has to repeat the same work:
 ### Small classes you can reuse, test and replace
 
 The logic that used to live in `lib.php` has been moved into classes with one job each, under
-`\gradingform_matrix\local\framework\`:
+`\gradingform_matrix\local\framework\`. Those marked *library* are in the plugin [`local_gradinglib`](https://github.com/marcusgreen/moodle-local_gradinglib), which
+Matrix depends on, in the namespace `\local_gradinglib\`:
 
 | Class | Job | Reuse notes |
 |---|---|---|
-| `criteria_repository` | Loads and saves a definition's criteria and levels | Table names are passed to the constructor, so it works with any method's tables, including short names such as `gradingform_rubric_ranges_c`. So are the fields, which is the only list to extend for a new column. Name a field in `gradefields` too if it affects the grade, so that changing it asks for regrading. Pass null as the levels table if criteria have no levels, as in a marking guide |
-| `filling_repository` | Loads, saves, copies and deletes fillings (one per criterion) | Same: you pass the table name |
-| `grade_calculator` (interface) | Turns a set of fillings into a grade | Must be pure: no database access, formatting or plugin lookups |
+| `criteria_repository` (library) | Loads and saves a definition's criteria and levels | Table names are passed to the constructor, so it works with any method's tables, including short names such as `gradingform_rubric_ranges_c`. So are the fields, which is the only list to extend for a new column. Name a field in `gradefields` too if it affects the grade, so that changing it asks for regrading. Pass null as the levels table if criteria have no levels, as in a marking guide |
+| `filling_repository` (library) | Loads, saves, copies and deletes fillings (one per criterion) | Same: you pass the table name |
+| `grade_calculator` (library, interface) | Turns a set of fillings into a grade | Must be pure: no database access, formatting or plugin lookups |
 | `level_sum_calculator` | The rubric calculation: sums level scores and scales the total, with `lockzeropoints`. `lowest_grade_fraction()` gives the share of the maximum grade the lowest possible total earns, for the editor's summary | Default `grade_calculator` for level-based methods |
-| `definition_diff` | Compares a stored definition with editor data and reports how much it changed. Works with or without levels. Pass `$calculationchanged` if an option of the method changes the grades, as `lockzeropoints` does here | Pure: no database access. Get it from `criteria_repository::diff()`, so it compares the fields that are saved |
-| `change_summary`, `change_level` | The result of `definition_diff`: which kinds of change were found (none, minor, major…) | `change_level` uses the integers the editor and regrade confirmation already use |
+| `definition_diff` (library) | Compares a stored definition with editor data and reports how much it changed. Works with or without levels. Pass `$calculationchanged` if an option of the method changes the grades, as `lockzeropoints` does here | Pure: no database access. Get it from `criteria_repository::diff()`, so it compares the fields that are saved |
+| `change_summary`, `change_level` (library) | The result of `definition_diff`: which kinds of change were found (none, minor, major…) | `change_level` uses the integers the editor and regrade confirmation already use |
 | `filling_validator` | Checks a submission on the server for both the form and the web services (`is_complete()`, `is_empty()`) | Use one validator for both paths so the UI can't be bypassed |
 | `definition_exporter` | Writes a level-based definition as JSON, with description images embedded as base64 | Works for any method; nothing matrix-specific |
 | `item_resolver` | Matches graded items to users, and says which of them the current user may see and whether by name. Core stores an item id whose meaning depends on the activity (`assign_grades.id`, `forum_grades.id`) | Add an activity by extending `TABLES` in a subclass. Unknown areas are listed by item id |
@@ -247,7 +248,7 @@ the purifier keeps multilang spans (`purify_html()` in `lib/weblib.php`).
 - `controller::get_download_name()` runs the form name through `format_string()` for
   `export.php` and `results.php` filenames. The exported JSON stays raw.
 - The grading panel (`fetch.php` `get_formatted_text()`) and the editor's live preview
-  (`classes/external/render_text.php`) already format with filters.
+  (`local_gradinglib`'s `render_text`) already format with filters.
 - Tests: `tests/renderer_test.php`, `results_test::test_columns_show_the_current_language()`,
   `tests/behat/multilang.feature`. Plan: `docs/multilang-filter-plan.md`.
 
@@ -258,7 +259,7 @@ Build on the library plugin [`local_gradinglib`](https://github.com/marcusgreen/
 The first method to use it is a fork of core's marking guide, not released yet. It has no levels, so the library also suits
 score-based methods.
 
-| In the library | Only in Matrix so far |
+| In the library | Only in Matrix |
 |---|---|
 | `criteria_repository`, `filling_repository` | `filling_validator`, `definition_validator` |
 | `definition_diff`, `change_summary`, `change_level` | `level_sum_calculator` |
@@ -270,9 +271,6 @@ Copy what you need from the right-hand column and rename its namespace. Code mov
 > **Do not declare a dependency on `gradingform_matrix`.** Core lists every installed `gradingform` plugin in the grading
 > method menu (`grading_manager::available_methods()`), and a grading method can't be disabled, so depending on Matrix
 > would put "Matrix" in front of every teacher on the site.
-
-Matrix itself still uses its own copies of the classes in the left-hand column. It is to switch to the library next. Until
-then, make each change to them in both places.
 
 What each method keeps for itself, because Moodle requires it per plugin:
 
@@ -303,8 +301,8 @@ From `REFACTORING.md` → *Suggested order*:
 1. Templates and view models in place of the HTML built in `renderer.php`
 2. Generic Behat steps, a reusable test generator and contract tests
 3. First port: [rubric_ranges](https://github.com/catalyst/moodle-gradingform_rubric_ranges) (per-criterion scoring, server-side range validation)
-4. Move the shared code into its own library plugin. Started: `local_gradinglib` exists and a first method uses it. Still to
-   do: switch Matrix over, and mark the stable API with `@api`
+4. Move the shared code into its own library plugin. Done: `local_gradinglib`. Still to do: mark the
+   stable API with `@api`
 5. An author guide and a starter skeleton
 6. Second port: [BTEC](https://github.com/marcusgreen/moodle-gradingform_btec) (score-based, rule-based result)
 
