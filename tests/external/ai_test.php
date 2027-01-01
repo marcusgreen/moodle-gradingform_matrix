@@ -33,6 +33,7 @@ use core_external\external_api;
 #[\PHPUnit\Framework\Attributes\CoversClass(ai_sources::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(ai_turn::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(ai_apply::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\gradingform_matrix\local\ai_form::class)]
 final class ai_test extends \advanced_testcase {
     /** @var string a valid proposal */
     private const FORM = '{"name": "Essay form", "description": "Use **it**.", "criteria": [
@@ -141,6 +142,34 @@ final class ai_test extends \advanced_testcase {
         ai_turn::execute($areaid, 'Change it', [], [], '{"criteria": []}');
     }
 
+    public function test_options_and_files_from_the_ai_are_ignored(): void {
+        [$areaid] = $this->setup_area();
+        $form = json_decode(self::FORM, true);
+        $form['options'] = ['showscorestudent' => 0];
+        $form['files'] = [['filepath' => '/', 'filename' => 'x.html', 'content' => base64_encode('<script>')]];
+        $this->mock_core_ai(["```json\n" . json_encode($form) . "\n```"]);
+
+        $result = ai_turn::execute($areaid, 'Draft a form');
+        $this->assertSame('', $result['error']);
+        $this->assertSame(['name', 'description', 'criteria'], array_keys(json_decode($result['proposal'], true)));
+    }
+
+    /**
+     * An invalid form is sent back to the AI once, with the reason, and then reported.
+     */
+    public function test_invalid_form_is_reported(): void {
+        [$areaid] = $this->setup_area();
+        $invalid = "```json\n{\"criteria\": [{\"description\": \"A\", \"levels\": "
+            . "[{\"score\": \"lots\", \"definition\": \"B\"}]}]}\n```";
+        $prompts = $this->mock_core_ai(["```json\n{\"criteria\": []}\n```", $invalid]);
+
+        $result = ai_turn::execute($areaid, 'Draft a form');
+        $this->assertCount(2, $prompts);
+        $this->assertStringContainsString(get_string('err_nocriteria', 'gradingform_matrix'), $prompts[1]);
+        $this->assertSame('', $result['proposal']);
+        $this->assertNotSame('', $result['error']);
+    }
+
     public function test_turn_requires_policy(): void {
         [$areaid, , , $course] = $this->setup_area();
         $this->mock_core_ai([]);
@@ -148,7 +177,7 @@ final class ai_test extends \advanced_testcase {
         $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'editingteacher'));
 
         $this->expectException(\moodle_exception::class);
-        $this->expectExceptionMessage(get_string('aipolicynotaccepted', 'gradingform_matrix'));
+        $this->expectExceptionMessage(get_string('aipolicynotaccepted', 'local_gradinglib'));
         ai_turn::execute($areaid, 'Draft a form');
     }
 
@@ -157,7 +186,7 @@ final class ai_test extends \advanced_testcase {
         $this->mock_core_ai([], false);
 
         $this->expectException(\moodle_exception::class);
-        $this->expectExceptionMessage(get_string('aiunavailable', 'gradingform_matrix'));
+        $this->expectExceptionMessage(get_string('aiunavailable', 'local_gradinglib'));
         ai_turn::execute($areaid, 'Draft a form');
     }
 
@@ -167,7 +196,7 @@ final class ai_test extends \advanced_testcase {
         set_config('enableai', 0, 'gradingform_matrix');
 
         $this->expectException(\moodle_exception::class);
-        $this->expectExceptionMessage(get_string('aidisabled', 'gradingform_matrix'));
+        $this->expectExceptionMessage(get_string('aidisabled', 'local_gradinglib'));
         ai_sources::execute($areaid);
     }
 
@@ -185,8 +214,8 @@ final class ai_test extends \advanced_testcase {
         [$areaid] = $this->setup_area();
         $this->mock_core_ai([]);
 
-        $result = ai_apply::execute($areaid, self::FORM);
-        $this->assertSame(2, $result['criteria']);
+        $result = external_api::clean_returnvalue(ai_apply::execute_returns(), ai_apply::execute($areaid, self::FORM));
+        $this->assertStringEndsWith("/grade/grading/form/matrix/edit.php?areaid=$areaid", $result['editurl']);
 
         $controller = get_grading_manager($areaid)->get_controller('matrix');
         $definition = $controller->get_definition();
