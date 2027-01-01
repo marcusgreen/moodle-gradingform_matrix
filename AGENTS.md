@@ -19,7 +19,11 @@ It is alpha, needs Moodle 5.1 or later (`version.php`), and lives in `public/gra
   and pass in table names and the language component. Don't mention Matrix or its tables.
 - **Calculators are pure:** no database, no formatting, no `get_string()`.
 - **Don't make another grading method depend on this plugin.** Core offers every installed `gradingform` plugin to teachers
-  and has no way to disable one. Copy the plugin or the classes and rename them.
+  and has no way to disable one. Depend on the library [`local_gradinglib`](https://github.com/marcusgreen/moodle-local_gradinglib)
+  for the code it has, and copy the rest.
+- **Some framework classes are also in `local_gradinglib`,** and this plugin doesn't use those copies yet: the repositories,
+  `definition_diff`, `change_level`, `change_summary` and `grade_calculator`, with the popout and `render_text`. Until it
+  does, make each change to them in both places.
 - **Don't add a framework for one case.** Add a class, field or option when something uses it.
 - Text on screen comes from `lang/en/gradingform_matrix.php`. Keep the strings in alphabetical order.
 - Escape what users typed. Criteria and levels are Markdown and go through `format_text()`; remarks are plain text, see

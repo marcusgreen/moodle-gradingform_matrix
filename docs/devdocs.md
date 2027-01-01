@@ -253,13 +253,26 @@ the purifier keeps multilang spans (`purify_html()` in `lib/weblib.php`).
 
 ## Building a new grading method on this code
 
-> The shared code still lives inside `gradingform_matrix`. Until it moves into its own
-> library plugin, **do not declare a dependency on `gradingform_matrix`** in a production
-> plugin. Core lists every installed `gradingform` plugin in the grading method menu
-> (`grading_manager::available_methods()`), and a grading method can't be disabled, so
-> depending on matrix would put "Matrix" in front of every teacher on the site. For now,
-> copy the classes you need and rename their namespace. Once the library plugin exists, set
-> `$plugin->dependencies` to point at it.
+Build on the library plugin [`local_gradinglib`](https://github.com/marcusgreen/moodle-local_gradinglib), and set
+`$plugin->dependencies` to point at it. Its README has examples.
+The first method to use it is a fork of core's marking guide, not released yet. It has no levels, so the library also suits
+score-based methods.
+
+| In the library | Only in Matrix so far |
+|---|---|
+| `criteria_repository`, `filling_repository` | `filling_validator`, `definition_validator` |
+| `definition_diff`, `change_summary`, `change_level` | `level_sum_calculator` |
+| `grade_calculator` (the interface) | Import and export |
+| The popout (`local_gradinglib/popout`) and text previews (`renderTexts()`) | `display_mode`, templates, the AI assistant, the results page |
+
+Copy what you need from the right-hand column and rename its namespace. Code moves to the library when two methods use it.
+
+> **Do not declare a dependency on `gradingform_matrix`.** Core lists every installed `gradingform` plugin in the grading
+> method menu (`grading_manager::available_methods()`), and a grading method can't be disabled, so depending on Matrix
+> would put "Matrix" in front of every teacher on the site.
+
+Matrix itself still uses its own copies of the classes in the left-hand column. It is to switch to the library next. Until
+then, make each change to them in both places.
 
 What each method keeps for itself, because Moodle requires it per plugin:
 
@@ -290,8 +303,8 @@ From `REFACTORING.md` → *Suggested order*:
 1. Templates and view models in place of the HTML built in `renderer.php`
 2. Generic Behat steps, a reusable test generator and contract tests
 3. First port: [rubric_ranges](https://github.com/catalyst/moodle-gradingform_rubric_ranges) (per-criterion scoring, server-side range validation)
-4. Move the shared code into its own library plugin, mark the stable API with `@api` and
-   start `UPGRADING.md`
+4. Move the shared code into its own library plugin. Started: `local_gradinglib` exists and a first method uses it. Still to
+   do: switch Matrix over, and mark the stable API with `@api`
 5. An author guide and a starter skeleton
 6. Second port: [BTEC](https://github.com/marcusgreen/moodle-gradingform_btec) (score-based, rule-based result)
 

@@ -8,6 +8,17 @@
 
 # Should the shared code become a library plugin?
 
+> **Update (2027-01-01):** the library exists: [`local_gradinglib`](https://github.com/marcusgreen/moodle-local_gradinglib). Two things
+> turned out differently from the plan below:
+>
+> - **Type:** it is a `local_` plugin, not `tool_`. `local_` is the usual type for shared code, and the library has no admin
+>   tools. Core also loads the `settings.php` of a `local_` plugin, so *Site settings in the admin tree* still works.
+> - **Order:** it was split off before the rubric_ranges port.
+>   A fork of core's marking guide, not released yet, was the second method that tested the classes instead. It has no levels, which changed `criteria_repository` and `definition_diff`.
+>
+> The library holds only what both methods use. The marking guide fork uses it. Matrix still has its own copies, and is to switch
+> next. The rest of this document is the reasoning at the time, apart from the table of steps.
+
 **Short answer:** yes, that is the right end state. Split right after the rubric_ranges port
 works, not before. This matches the recommendation in [`REFACTORING.md`](../REFACTORING.md)
 section 10.
@@ -47,15 +58,17 @@ section 10.
 
 | Step | Status |
 |---|---|
-| Choose the library's plugin type | Done: `tool_` (see *Plugin type: tool_*) |
-| Choose the library's component name (renaming is free until something depends on it) | To do |
+| Choose the library's plugin type | Done: `local_`. *Plugin type: tool_* records the earlier choice |
+| Choose the library's component name | Done: `local_gradinglib` |
 | Remove matrix references from `classes/local/framework/` | Done for `definition_importer` (see below) |
-| Add a check (PHPUnit or CI) that fails if `classes/local/framework/` mentions `gradingform_matrix` outside the `namespace` and `@package` lines | To do |
-| Port rubric_ranges onto the framework | To do |
-| Extract the library plugin; matrix and rubric_ranges depend on it | To do, after the port |
-| Move method settings into the admin tree through the library (see *Site settings in the admin tree*) | To do, with the extraction |
+| Add a check (PHPUnit or CI) that fails if `classes/local/framework/` mentions `gradingform_matrix` outside the `namespace` and `@package` lines | Done in the library: `tests/independence_test.php` fails if its code names a grading method |
+| Use the code in a second method | Done with a fork of core's marking guide. rubric_ranges is still to do |
+| Extract the library plugin | Done. The marking guide fork depends on it; Matrix is next |
+| Move method settings into the admin tree through the library (see *Site settings in the admin tree*) | To do, after Matrix has switched |
 
 ## Plugin type: tool_
+
+> **Replaced (2027-01-01):** the library is a `local_` plugin, see the update at the top.
 
 **Decision (2026-11-11):** the library is an admin tool, `tool_<name>`, installed in
 `admin/tool/<name>/` (`public/admin/tool/<name>/` in Moodle 5.x). The name is still to be
