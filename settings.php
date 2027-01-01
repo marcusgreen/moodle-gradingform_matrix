@@ -17,9 +17,8 @@
 /**
  * Site settings for the Matrix grading method.
  *
- * Moodle core does not load settings.php for grading methods (core\plugininfo\gradingform has no
- * load_settings()), so this file is loaded by {@see \gradingform_matrix\local\plugin_settings} and shown on
- * admin.php. It is written the standard way, so it will also work if core starts loading it.
+ * Moodle core does not load settings.php for grading methods (MDL-65955), so {@see \local_gradinglib\method_settings}
+ * loads it. It is written the standard way, so it will also work if core starts loading it.
  *
  * @package    gradingform_matrix
  * @copyright  2026 Marcus Green

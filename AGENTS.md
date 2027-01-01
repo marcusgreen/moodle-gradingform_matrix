@@ -57,6 +57,7 @@ It is alpha, needs Moodle 5.1 or later (`version.php`), and lives in `public/gra
 | Popout's maximise button and resize grip, text previews in the editor | `popout.js`, `repository.js` and `external/render_text.php` in the library |
 | Grading panel (whole forum grading) | `classes/grades/.../fetch.php` and `store.php`, `templates/grades/grader/gradingpanel.mustache` |
 | Import and export | `definition_exporter.php`, `definition_importer.php`, `definition_transfer.php`, `spreadsheet_reader.php` in the framework |
+| Site settings | `settings.php`. The library shows them, see the traps below |
 | AI assistant | `classes/local/framework/ai/`, `classes/external/ai_*.php`, `amd/src/local/aiassistant.js` |
 | Results page | `results.php`, `classes/reportbuilder/` |
 
@@ -85,8 +86,8 @@ What happens:
 - **-1 means "no grade",** not a grade of minus one.
 - **`FORMAT_MOODLE` is 0.** Test a text format for null or an empty string, not with `empty()`.
 - **Scores typed by users are in their language's number format.** Use `unformat_float()` and `format_float()`.
-- **Core doesn't load `settings.php` of grading methods.** `admin.php` shows the settings, and code must cope with a setting
-  that was never saved.
+- **Core doesn't load `settings.php` of grading methods.** `method_settings` in the library puts them in Site
+  administration, and code must cope with a setting that was never saved.
 - `matrix` is also a keyword in the GitHub workflow file. Leave that one alone when renaming a copy.
 
 ## Adding a field to a criterion or level
