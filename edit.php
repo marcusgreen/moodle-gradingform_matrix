@@ -114,11 +114,10 @@ if (\gradingform_matrix\local\ai_settings::enabled() && has_capability('gradingf
     $PAGE->requires->js_call_amd('gradingform_matrix/local/aiassistant', 'init', [$areaid]);
 }
 if (has_capability('moodle/site:config', context_system::instance())) {
-    // Grading methods have no place in the site administration tree, so link the settings from here.
     $actions[] = [
         'label' => get_string('pluginsettings', 'gradingform_matrix'),
         'style' => 'btn-link',
-        'url' => \gradingform_matrix\local\plugin_settings::url($PAGE->url)->out(false),
+        'url' => \local_gradinglib\method_settings::url('matrix')->out(false),
     ];
 }
 if ($actions) {

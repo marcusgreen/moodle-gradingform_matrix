@@ -155,52 +155,17 @@ override the wording.
 
 ## Site settings in the admin tree
 
-### The problem
+**Done, in version 0.2.0 of the library.**
 
-Core doesn't load `settings.php` for grading methods: `core\plugininfo\gradingform` has no
-`load_settings()`. Matrix works around it:
+Core doesn't load `settings.php` for grading methods: `core\plugininfo\gradingform` has no `load_settings()`. Matrix used
+to show its settings on its own `admin.php`, linked only from the grading form editor, so administrators couldn't find
+them in **Site administration** or with admin search.
 
-- `settings.php` is written the standard way, but `\gradingform_matrix\local\plugin_settings`
-  loads it and `admin.php` shows it, with core's settings widgets and `moodle/site:config`.
-- `admin.php` is linked only from the grading form editing page, so an administrator has to
-  open a grading form to find it. The settings aren't in **Site administration** and admin
-  search doesn't find them.
-- Core stores the defaults only of settings in the admin tree, so the plugin does it itself:
-  `plugin_settings::apply_defaults()` runs from `db/install.php`, and code reading a setting
-  added later has to treat "not set" as the default (`layout_settings::stack_narrow()`).
+`local_gradinglib` is a plugin whose `settings.php` core does load. It adds the category **Grades > Grading methods**, with a
+page for each method that lists the library as a dependency and has a `settings.php`. See `\local_gradinglib\method_settings`.
 
-The settings so far are `enableai` and `stacknarrow`. Every method built on the framework
-will have the same problem.
-
-### Considered: a separate settings-only plugin
-
-A `local_` or `tool_` plugin whose `settings.php` adds Matrix's settings to the admin tree
-would fix all three points. Rejected on its own:
-
-- It's another plugin to install, version and keep in step, for a couple of checkboxes.
-- It would depend on `gradingform_matrix`. The rule here is that dependencies run from the
-  methods to the shared code, never to Matrix.
-- Sites without it would still need `admin.php`, so both routes would have to be kept.
-
-### Plan: the library does it
-
-The library plugin is installed on every site that uses a method built on the framework, and
-core loads its `settings.php`. So when it is extracted:
-
-1. The library's `settings.php` adds one **Grading methods** category to the admin tree, for
-   example under **Plugins**, and in it a settings page for each installed method that uses
-   the framework. It builds each page from that method's own `settings.php`, the way
-   `plugin_settings::page()` does now, so methods keep writing ordinary settings files.
-2. Methods say they take part in a declared way, for example a class implementing a library
-   interface, so the library doesn't have to guess from file names.
-3. Core then stores the defaults on install and upgrade, so `plugin_settings::apply_defaults()`
-   and the "not set means default" checks can go.
-4. `admin.php` and the link from the editing page can go too, or the link can point at the new
-   admin page.
-
-### Until then
-
-Keep `admin.php`. It works, it is tested (`tests/local/plugin_settings_test.php`,
-`tests/local/layout_settings_test.php`) and it uses core's own settings widgets, so moving the
-settings later changes where they're shown, not how they're written.
-
+- **Methods write an ordinary `settings.php`.** The values are saved under the method's own name.
+- **Core stores the defaults,** as it does for any settings in the admin tree. Code still has to treat "not set" as the
+  default, because a site can have an upgraded plugin whose new settings aren't saved yet.
+- **If core starts loading these files,** the library stops. [MDL-65955](https://moodle.atlassian.net/browse/MDL-65955) asks
+  for that, and has a patch that gives the pages the same names.

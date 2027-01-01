@@ -296,9 +296,9 @@ Rubric shows criteria, levels and remarks as plain text, so it shows every langu
 
 ## For site administrators
 
-Grading methods have no page in **Site administration**, so Matrix's settings are linked from
-the grading form editing page instead: site administrators see a **Matrix grading method
-settings** link there.
+Matrix's settings are in **Site administration > Grades > Grading methods > Rubric (Matrix)**.
+Site administrators also see a **Matrix grading method settings** link to them on the grading
+form editing page.
 
 - **Enable the AI assistant** is off by default, because the assistant sends course material
   to the site's AI provider. AI providers themselves are set up in **Site administration >
