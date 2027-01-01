@@ -17,7 +17,7 @@
  * Matrix grading form behaviour.
  *
  * Handles level cell click/keyboard toggling, inserts frequently used comments,
- * and adds size controls when the grading form is popped out.
+ * previews remarks, and adds size controls when the grading form is popped out.
  *
  * @module     gradingform_matrix/matrix
  * @copyright  2026 Marcus Green
@@ -27,6 +27,7 @@
 import {SELECTORS, IDS} from 'gradingform_matrix/local/selectors';
 import * as CommentChooser from 'local_gradinglib/commentchooser';
 import * as Popout from 'local_gradinglib/popout';
+import * as RemarkPreview from 'local_gradinglib/remarkpreview';
 
 /** Keys that move the selection within a criterion, and the direction they move it in left-to-right pages. */
 const ARROWS = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1};
@@ -148,5 +149,6 @@ export const init = (name) => {
     root.querySelectorAll(SELECTORS.RADIOGROUP).forEach((group) => setTabStop(group));
 
     CommentChooser.watch(root);
+    RemarkPreview.watch(root);
     Popout.watch(root);
 };

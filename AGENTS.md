@@ -25,8 +25,8 @@ It is alpha, needs Moodle 5.1 or later (`version.php`), and lives in `public/gra
   use it too, so a change there must not break them, and needs its own commit and version.
 - **Don't add a framework for one case.** Add a class, field or option when something uses it.
 - Text on screen comes from `lang/en/gradingform_matrix.php`. Keep the strings in alphabetical order.
-- Escape what users typed. Criteria and levels are Markdown and go through `format_text()`; remarks are plain text, see
-  `remark_html()` in `renderer.php`.
+- Escape what users typed. Criteria and levels are Markdown and go through `format_text()`; remarks are Markdown
+  too, but HTML in them is shown as typed, so use `remark_html()` in `renderer.php`.
 
 ## Words
 

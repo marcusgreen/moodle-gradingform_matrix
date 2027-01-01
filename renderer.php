@@ -26,6 +26,7 @@
 use gradingform_matrix\local\framework\display_mode;
 use gradingform_matrix\local\framework\level_sum_calculator;
 use gradingform_matrix\local\layout_settings;
+use local_gradinglib\text_formatter;
 
 /**
  * Grading method plugin renderer
@@ -185,7 +186,8 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
                 'remark' => $currentremark];
             if ($mode === display_mode::EVAL) {
                 $context['remark'] = ['textarea' => ['name' => "{$field}[remark]", 'id' => "{$prefix}-remark",
-                    'arialabel' => get_string('criterionremark', 'gradingform_matrix', $remarkinfo), 'text' => $currentremark]];
+                    'arialabel' => get_string('criterionremark', 'gradingform_matrix', $remarkinfo), 'text' => $currentremark,
+                    'preview' => ['target' => "{$prefix}-remark", 'contextid' => $this->page->context->id]]];
                 if (!empty($criterion['commentbutton'])) {
                     $context['remark']['textarea']['commentbutton'] = ['target' => "{$prefix}-remark"];
                 }
@@ -750,15 +752,14 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
     /**
      * Formats a remark for reading, as in review and view modes.
      *
-     * Markers type remarks in a plain textarea, so the text is escaped and keeps its line breaks,
-     * as in the rubric. Text filters still run, so syntax such as {mlang} or a glossary link works.
-     * Multi-language spans typed into a remark are escaped and show as typed.
+     * Remarks are Markdown, whatever their stored format says. HTML in them shows as typed, and text filters run, see
+     * {@see text_formatter::remark_html()}.
      *
      * @param string $remark
      * @return string HTML
      */
     public function remark_html(string $remark): string {
-        return format_text(nl2br(s($remark)), FORMAT_HTML, ['context' => $this->page->context, 'para' => false]);
+        return text_formatter::remark_html($remark, $this->page->context);
     }
 
     /**
@@ -768,7 +769,7 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
      * @return string
      */
     public function remark_plain_text(string $remark): string {
-        return $this->html_to_plain($this->remark_html($remark));
+        return text_formatter::remark_plain_text($remark, $this->page->context);
     }
 
     /**
@@ -778,9 +779,6 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
      * @return string
      */
     protected function html_to_plain(string $html): string {
-        $html = preg_replace('~</(p|li|h[1-6]|div|tr|td|th)>|<br\s*/?>~i', "\n", $html);
-        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $lines = array_map(fn($line) => trim(preg_replace('/\s+/u', ' ', $line)), explode("\n", $text));
-        return implode(', ', array_filter($lines, fn($line) => $line !== ''));
+        return text_formatter::html_to_plain($html);
     }
 }

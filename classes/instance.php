@@ -126,8 +126,7 @@ class gradingform_matrix_instance extends gradingform_instance {
         $submitted = [];
         $criteria = $controller->filling_validator()->filter($controller->get_definition()->matrix_criteria, $data);
         foreach ($criteria as $criterionid => $record) {
-            // Hardcoding/defaulting to html format for new/existing record.
-            $record['remarkformat'] = FORMAT_HTML;
+            $record['remarkformat'] = FORMAT_MARKDOWN;
             $submitted[$criterionid] = $record;
         }
         $transaction = $DB->start_delegated_transaction();

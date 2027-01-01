@@ -710,11 +710,11 @@ final class results_test extends \advanced_testcase {
     }
 
     /**
-     * The CSV file has a remark exactly as it was typed.
+     * The CSV file has a remark as it was typed, apart from the Markdown.
      */
     public function test_send(): void {
         $controller = $this->create_controller();
-        $remarks = ['Layout' => 'Use a <section> tag'];
+        $remarks = ['Layout' => '**Use** a <section> tag'];
         $this->grade($controller, $this->assign_item('Amy', 'Aardvark'), ['**Spelling**' => 2, 'Layout' => 1], $remarks);
 
         $this->expectOutputRegex('/Layout: remark.*\n"Amy Aardvark",.*,Good,2,,Fair,1,"Use a <section> tag",3,75\s*$/s');

@@ -30,7 +30,7 @@ Feature: Frequently used comments can be inserted into remarks
 
   Scenario: Write comments, insert them while grading, and keep the list from students
     Given I press "Add frequently used comment"
-    And I set the field with xpath "(//ul[contains(@class,'comments-list')]//textarea)[1]" to "Good use of <evidence>."
+    And I set the field with xpath "(//ul[contains(@class,'comments-list')]//textarea)[1]" to "**Good** use of <evidence>."
     And I press "Add frequently used comment"
     And I set the field with xpath "(//ul[contains(@class,'comments-list')]//textarea)[2]" to "Name your source."
     And I press "Add frequently used comment"
@@ -39,15 +39,20 @@ Feature: Frequently used comments can be inserted into remarks
     And I click on "Delete" "button" in the "Confirmation" "dialogue"
     And I click on "(//input[@value='Move comment up'])[2]" "xpath_element"
     When I press "Save grading form and make it ready"
-    Then "Name your source." "text" should appear before "Good use of <evidence>." "text"
+    Then "Name your source." "text" should appear before "**Good** use of <evidence>." "text"
     And I should not see "Delete me"
     And I go to "Student 1" "Test assignment 1" activity advanced grading page
     And I grade by filling the matrix with:
       | Criterion 1 | 1 | Well done. |
     And I press "Insert frequently used comment"
-    And I click on "Good use of <evidence>." "button" in the "Insert frequently used comment" "dialogue"
+    And I click on "**Good** use of <evidence>." "button" in the "Insert frequently used comment" "dialogue"
     And "Insert frequently used comment" "dialogue" should not exist
-    # With the keyboard only. The focus went to the remark, and the button comes after it.
+    # With the keyboard only. The focus went to the remark, and the buttons come after it.
+    And I press the tab key
+    And I press the enter key
+    And "//strong[text()='Good']" "xpath_element" should exist in the "Preview of the remark" "dialogue"
+    And I press the escape key
+    And "Preview of the remark" "dialogue" should not exist
     And I press the tab key
     And I press the enter key
     And "Insert frequently used comment" "dialogue" should be visible
@@ -60,7 +65,10 @@ Feature: Frequently used comments can be inserted into remarks
     And I should see "The changes to the grade and feedback were saved"
     And I am on the "Test assignment 1" "assign activity" page logged in as student1
     And I should see "Well done."
+    And "//*[contains(@class,'gradingform_matrix')]//strong[text()='Good']" "xpath_element" should be visible
     And I should see "Good use of <evidence>."
+    And I should not see "**"
+    And "Preview" "button" should not exist
     And I should see "Name your source."
     And "Insert frequently used comment" "button" should not exist
 

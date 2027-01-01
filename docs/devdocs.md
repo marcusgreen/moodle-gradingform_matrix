@@ -267,6 +267,13 @@ library's `criteria_repository` saves them: see `comment_repository()` in `class
   the form, and `prepare_comments()` in `matrixeditor.php` does the work.
 - The button and the list to choose from are in the library: `local_gradinglib/commentchooser`.
 
+### Markdown in remarks
+
+Remarks are saved as typed, with the format `FORMAT_MARKDOWN`. `remark_html()` and `remark_plain_text()` in
+`renderer.php` format them with the library's `text_formatter`. Don't use `format_text()` with `FORMAT_MARKDOWN` instead:
+it drops HTML that the marker typed, and joins lines. The hint and **Preview** button are the library's
+`local_gradinglib/remark_preview` and `remarkpreview`.
+
 ## Building a new grading method on this code
 
 Build on the library plugin [`local_gradinglib`](https://github.com/marcusgreen/moodle-local_gradinglib), and set

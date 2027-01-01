@@ -33,8 +33,9 @@
     * description: {id, class, focusable, arialabel, html} or the same with textarea: {id, name, arialabel, text}
     * levels: {class, tableid, rowid, role, arialabelledby, arialabel, html}
     * addlevel: optional {name, id, value}
-    * remark: optional {textarea: {name, id, arialabel, text, commentbutton} } or {hidden: {name, value} }
-      or {cell: {id, arialabel, html} }, html being the remark formatted for reading. commentbutton is optional, see local_gradinglib/comment_button
+    * remark: optional {textarea: {name, id, arialabel, text, preview, commentbutton} } or {hidden: {name, value} }
+      or {cell: {id, arialabel, html} }, html being the remark formatted for reading. See local_gradinglib/remark_preview for preview,
+      and local_gradinglib/comment_button for commentbutton, which is optional
 
     Example context (json):
     {
@@ -92,10 +93,18 @@
     {{#remark}}
         {{#textarea}}
             <td class="remark">
-                <textarea name="{{name}}" id="{{id}}" cols="10" rows="5" aria-label="{{arialabel}}">{{text}}</textarea>
-                {{#commentbutton}}
-                    {{> local_gradinglib/comment_button }}
-                {{/commentbutton}}
+                <div class="remark-edit">
+                    <textarea name="{{name}}" id="{{id}}" cols="10" rows="5" aria-label="{{arialabel}}"
+                              aria-describedby="{{id}}-hint">{{text}}</textarea>
+                    <div class="remark-tools">
+                        {{#preview}}
+                            {{> local_gradinglib/remark_preview }}
+                        {{/preview}}
+                        {{#commentbutton}}
+                            {{> local_gradinglib/comment_button }}
+                        {{/commentbutton}}
+                    </div>
+                </div>
             </td>
         {{/textarea}}
         {{#hidden}}
