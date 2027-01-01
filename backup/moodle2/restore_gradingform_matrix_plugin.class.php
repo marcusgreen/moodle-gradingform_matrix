@@ -49,6 +49,11 @@ class restore_gradingform_matrix_plugin extends restore_gradingform_plugin {
             $this->get_pathfor('/matrixcriteria/matrixcriterion/matrixlevels/matrixlevel')
         );
 
+        $paths[] = new restore_path_element(
+            'gradingform_matrix_comment',
+            $this->get_pathfor('/matrixcomments/matrixcomment')
+        );
+
         return $paths;
     }
 
@@ -105,6 +110,19 @@ class restore_gradingform_matrix_plugin extends restore_gradingform_plugin {
 
         $newid = $DB->insert_record('gradingform_matrix_levels', $data);
         $this->set_mapping('gradingform_matrix_level', $oldid, $newid);
+    }
+
+    /**
+     * Processes frequently used comment element data
+     *
+     * @param stdClass|array $data
+     */
+    public function process_gradingform_matrix_comment($data) {
+        global $DB;
+
+        $data = (object)$data;
+        $data->definitionid = $this->get_new_parentid('grading_definition');
+        $DB->insert_record('gradingform_matrix_comments', $data);
     }
 
     /**

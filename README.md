@@ -89,7 +89,14 @@ its readers see every language at once.
 - `renderer.php` — `plain_text()`, `remark_html()`
 - `classes/controller.php` — `get_download_name()`
 
-### 8. Naming / packaging
+### 8. Frequently used comments
+Each form can have a list of comments, as in core's Marking guide. When grading, **Insert frequently used
+comment** under a remark adds one of them to it. Students never see the list.
+- `classes/controller.php` — `comment_repository()`, saving without asking for regrading
+- `renderer.php` — `comments_context()`, `templates/comments.mustache`, `amd/src/local/comments.js` — the list in the editor
+- `local_gradinglib/commentchooser` — the button and the list to choose from
+
+### 9. Naming / packaging
 All identifiers, language strings, tests and backup classes are renamed
 `rubric` → `matrix` (e.g. `gradingform_matrix_controller`,
 `backup_gradingform_matrix_plugin`, `edit_matrix.feature`).

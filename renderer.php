@@ -186,6 +186,9 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
             if ($mode === display_mode::EVAL) {
                 $context['remark'] = ['textarea' => ['name' => "{$field}[remark]", 'id' => "{$prefix}-remark",
                     'arialabel' => get_string('criterionremark', 'gradingform_matrix', $remarkinfo), 'text' => $currentremark]];
+                if (!empty($criterion['commentbutton'])) {
+                    $context['remark']['textarea']['commentbutton'] = ['target' => "{$prefix}-remark"];
+                }
             } else if ($mode === display_mode::EVAL_FROZEN) {
                 $context['remark'] = ['hidden' => ['name' => "{$field}[remark]", 'value' => $currentremark]];
             } else if ($mode === display_mode::REVIEW || $mode === display_mode::VIEW) {
@@ -357,17 +360,22 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
      *     {@see gradingform_matrix_controller::get_default_options()}
      * @param string $elementname the name of the form element (in editor mode) or the prefix for div ids (in view mode)
      * @param string $criteriastr evaluated templates for this matrix's criteria
+     * @param array $comments frequently used comments keyed by id, each with 'description'
      * @return string
      */
-    protected function matrix_template($mode, $options, $elementname, $criteriastr) {
+    protected function matrix_template($mode, $options, $elementname, $criteriastr, array $comments = []) {
         $mode = display_mode::of($mode);
         $context = [
             'id' => "matrix-{$elementname}",
             'class' => 'clearfix gradingform_matrix ' . $mode->css_class(layout_settings::stack_narrow()),
             'tableid' => "{$elementname}-criteria",
             'criteria' => $criteriastr,
+            'comments' => $this->comments_context($mode, $elementname, $comments),
             'options' => $this->options_context($mode, $options, $elementname),
         ];
+        if ($mode === display_mode::EVAL && $comments && $mode->shows_remarks($options)) {
+            $context['commentsjson'] = json_encode(array_column($comments, 'description'));
+        }
         if ($mode === display_mode::EDIT_FULL) {
             $context['addcriterion'] = [
                 'name' => "{$elementname}[criteria][addcriterion]",
@@ -376,6 +384,54 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
             ];
         }
         return $this->render_from_template('gradingform_matrix/matrix', $context);
+    }
+
+    /**
+     * Builds the context for the gradingform_matrix/comments template: the frequently used comments, for people who can
+     * manage the form.
+     *
+     * @param display_mode $mode
+     * @param string $elementname the name of the form element
+     * @param array $comments comments keyed by id, each with 'description'
+     * @return array|null null when the comments are not shown in this mode, or there are none to read
+     */
+    protected function comments_context(display_mode $mode, $elementname, array $comments): ?array {
+        $editable = $mode === display_mode::EDIT_FULL;
+        if (!$mode->shows_comments() || (!$comments && !$editable)) {
+            return null;
+        }
+        $item = function ($id, string $text) use ($mode, $elementname, $editable): array {
+            $prefix = "{$elementname}-comments-{$id}";
+            $field = "{$elementname}[comments][{$id}]";
+            $context = ['id' => $prefix, 'text' => $text];
+            if ($editable) {
+                $context['textarea'] = ['name' => "{$field}[description]", 'id' => "{$prefix}-description"];
+                $context['buttons'] = array_map(fn($key) => [
+                    'name' => "{$field}[{$key}]",
+                    'id' => "{$prefix}-{$key}",
+                    'label' => get_string('comment' . $key, 'gradingform_matrix'),
+                ], ['moveup', 'movedown', 'delete']);
+            } else if ($mode === display_mode::EDIT_FROZEN) {
+                $context['hidden'] = ['name' => "{$field}[description]"];
+            }
+            return $context;
+        };
+        $context = [
+            'id' => "{$elementname}-comments",
+            'editable' => $editable,
+            'comments' => array_map(
+                fn($id) => $item($id, (string)$comments[$id]['description']),
+                array_keys($comments)
+            ),
+        ];
+        if ($editable) {
+            $context['newcomment'] = $item('{COMMENT-id}', '');
+            $context['addbutton'] = [
+                'name' => "{$elementname}[comments][addcomment]",
+                'id' => "{$elementname}-comments-addcomment",
+            ];
+        }
+        return $context;
     }
 
     /**
@@ -453,9 +509,10 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
      * @param int|display_mode $mode matrix display mode, see {@see gradingform_matrix_controller}
      * @param string $elementname the name of the form element (in editor mode) or the prefix for div ids (in view mode)
      * @param array $values evaluation result
+     * @param array $comments frequently used comments keyed by id, each with 'description'
      * @return string
      */
-    public function display_matrix($criteria, $options, $mode, $elementname = null, $values = null) {
+    public function display_matrix($criteria, $options, $mode, $elementname = null, $values = null, array $comments = []) {
         $mode = display_mode::of($mode);
         $criteriastr = '';
         $cnt = 0;
@@ -484,9 +541,10 @@ class gradingform_matrix_renderer extends plugin_renderer_base {
                 $levelsstr .= $this->level_template($mode, $options, $elementname, $id, $level);
                 $index++;
             }
+            $criterion['commentbutton'] = (bool)$comments;
             $criteriastr .= $this->criterion_template($mode, $options, $elementname, $criterion, $levelsstr, $criterionvalue);
         }
-        return $this->matrix_template($mode, $options, $elementname, $criteriastr);
+        return $this->matrix_template($mode, $options, $elementname, $criteriastr, $comments);
     }
 
     /**

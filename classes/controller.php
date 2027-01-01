@@ -197,12 +197,20 @@ class gradingform_matrix_controller extends gradingform_controller {
             $usermodified,
             $calculationchanged
         );
-        if (!$summary->has_changes()) {
+        // Comments are only a help for graders, so a change to them is saved but never counts as a change to the form.
+        $currentcomments = $currentdefinition->matrix_comments;
+        $newcomments = isset($newdefinition->matrix['comments'])
+            ? self::clean_comments($newdefinition->matrix['comments'])
+            : $currentcomments;
+        $commentschanged = $this->comment_repository()->diff()
+            ->compare($currentdefinition, $currentcomments, $currentdefinition, $newcomments)->has_changes();
+        if (!$summary->has_changes() && !$commentschanged) {
             return change_level::NONE->value;
         }
         if ($doupdate) {
             $transaction = $DB->start_delegated_transaction();
             $this->criteria_repository()->save($this->definition->id, $newcriteria, $currentcriteria);
+            $this->comment_repository()->save($this->definition->id, $newcomments, $currentcomments);
             parent::update_definition($newdefinition, $usermodified);
             $transaction->allow_commit();
             $this->load_definition();
@@ -234,6 +242,37 @@ class gradingform_matrix_controller extends gradingform_controller {
      */
     protected function criteria_repository(): criteria_repository {
         return new criteria_repository('gradingform_matrix_criteria', 'gradingform_matrix_levels');
+    }
+
+    /**
+     * Returns the repository for the frequently used comments, which are stored like criteria without levels.
+     *
+     * @return criteria_repository
+     */
+    protected function comment_repository(): criteria_repository {
+        return new criteria_repository('gradingform_matrix_comments', null);
+    }
+
+    /**
+     * Drops empty comments, and numbers the others in the order they are in.
+     *
+     * @param array $comments submitted comments, keyed by id or NEWIDn, each with a 'description'
+     * @return array comments keyed the same way
+     */
+    protected static function clean_comments(array $comments): array {
+        $clean = [];
+        foreach ($comments as $id => $comment) {
+            $text = is_array($comment) ? ($comment['description'] ?? '') : '';
+            if (!is_string($text) || trim($text) === '') {
+                continue;
+            }
+            $clean[$id] = [
+                'sortorder' => count($clean) + 1,
+                'description' => $text,
+                'descriptionformat' => FORMAT_PLAIN,
+            ];
+        }
+        return $clean;
     }
 
     /**
@@ -407,7 +446,8 @@ class gradingform_matrix_controller extends gradingform_controller {
     /**
      * Loads the matrix form definition if it exists
      *
-     * There is a new array called 'matrix_criteria' appended to the list of parent's definition properties.
+     * There are new arrays called 'matrix_criteria' and 'matrix_comments' appended to the list of parent's definition
+     * properties.
      */
     protected function load_definition() {
         $loaded = $this->criteria_repository()->load($this->areaid, $this->get_method_name());
@@ -417,6 +457,7 @@ class gradingform_matrix_controller extends gradingform_controller {
         }
         [$this->definition, $criteria] = $loaded;
         $this->definition->matrix_criteria = $criteria;
+        $this->definition->matrix_comments = $this->comment_repository()->load($this->areaid, $this->get_method_name())[1];
         if (!$this->get_options()['sortlevelsasc']) {
             foreach (array_keys($this->definition->matrix_criteria) as $rcid) {
                 $this->definition->matrix_criteria[$rcid]['levels'] =
@@ -501,6 +542,7 @@ class gradingform_matrix_controller extends gradingform_controller {
         } else if (!$definition && $addemptycriterion) {
             $properties->matrix['criteria'] = ['addcriterion' => 1];
         }
+        $properties->matrix['comments'] = $definition->matrix_comments ?? [];
 
         return $properties;
     }
@@ -534,6 +576,11 @@ class gradingform_matrix_controller extends gradingform_controller {
             }
             $new->matrix['criteria']['NEWID' . $newcritid] = $oldcrit;
             $newcritid++;
+        }
+        $new->matrix['comments'] = [];
+        foreach (array_values($old->matrix['comments']) as $i => $comment) {
+            unset($comment['id']);
+            $new->matrix['comments']['NEWID' . ($i + 1)] = $comment;
         }
 
         return $new;
@@ -628,7 +675,13 @@ class gradingform_matrix_controller extends gradingform_controller {
                 // Warn about using grade calculation method where minimum number of points is flexible.
                 $matrix .= $output->display_matrix_mapping_explained($this->get_min_max_score());
             }
-            $matrix .= $output->display_matrix($criteria, $options, self::DISPLAY_PREVIEW, 'matrix');
+            $matrix .= $output->display_matrix(
+                $criteria,
+                $options,
+                self::DISPLAY_PREVIEW,
+                'matrix',
+                comments: $this->definition->matrix_comments
+            );
         } else {
             $matrix .= $output->display_matrix($criteria, $options, self::DISPLAY_PREVIEW_GRADED, 'matrix');
         }
@@ -645,6 +698,7 @@ class gradingform_matrix_controller extends gradingform_controller {
         $this->filling_repository()->delete_for_definition($this->definition->id);
         $DB->delete_records('grading_instances', ['definitionid' => $this->definition->id]);
         $this->criteria_repository()->delete_for_definition($this->definition->id);
+        $this->comment_repository()->delete_for_definition($this->definition->id);
         $transaction->allow_commit();
     }
 

@@ -1,0 +1,64 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template gradingform_matrix/comments
+
+    The form's frequently used comments, for people who can manage the form.
+
+    Classes required for JS:
+    * comment, comments-list
+
+    Data attributes required for JS:
+    * data-region="gradingform_matrix-newcomment": holds the markup of a new comment, with {COMMENT-id} for its id
+
+    Context variables required for this template:
+    * id: the list
+    * editable: whether the comments can be changed
+    * comments: list of {id, ...}, for the rest see gradingform_matrix/comment
+    * newcomment: optional, a comment with {COMMENT-id} for its id
+    * addbutton: optional {name, id} when editing
+
+    Example context (json):
+    {
+        "id": "advancedgrading-comments",
+        "editable": false,
+        "comments": [{"id": "advancedgrading-comments-1", "text": "Name your source and its date."}]
+    }
+}}
+<div class="comments my-3" id="{{id}}">
+    <h4 class="h6" id="{{id}}-heading">{{#str}} comments, gradingform_matrix {{/str}}</h4>
+    {{#editable}}
+        <p class="text-muted small mb-2">{{#str}} comments_desc, gradingform_matrix {{/str}}</p>
+    {{/editable}}
+    <ul class="comments-list list-unstyled mb-2" aria-labelledby="{{id}}-heading">
+        {{#comments}}
+            <li class="comment mb-2" id="{{id}}">
+                {{> gradingform_matrix/comment }}
+            </li>
+        {{/comments}}
+    </ul>
+    {{#newcomment}}
+        <template data-region="gradingform_matrix-newcomment">
+            <li class="comment mb-2" id="{{id}}">
+                {{> gradingform_matrix/comment }}
+            </li>
+        </template>
+    {{/newcomment}}
+    {{#addbutton}}
+        <input type="submit" name="{{name}}" id="{{id}}" class="btn btn-secondary" value="{{#str}} addcomment, gradingform_matrix {{/str}}">
+    {{/addbutton}}
+</div>

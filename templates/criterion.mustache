@@ -33,8 +33,8 @@
     * description: {id, class, focusable, arialabel, html} or the same with textarea: {id, name, arialabel, text}
     * levels: {class, tableid, rowid, role, arialabelledby, arialabel, html}
     * addlevel: optional {name, id, value}
-    * remark: optional {textarea: {name, id, arialabel, text} } or {hidden: {name, value} }
-      or {cell: {id, arialabel, html} }, html being the remark formatted for reading
+    * remark: optional {textarea: {name, id, arialabel, text, commentbutton} } or {hidden: {name, value} }
+      or {cell: {id, arialabel, html} }, html being the remark formatted for reading. commentbutton is optional, see local_gradinglib/comment_button
 
     Example context (json):
     {
@@ -93,6 +93,9 @@
         {{#textarea}}
             <td class="remark">
                 <textarea name="{{name}}" id="{{id}}" cols="10" rows="5" aria-label="{{arialabel}}">{{text}}</textarea>
+                {{#commentbutton}}
+                    {{> local_gradinglib/comment_button }}
+                {{/commentbutton}}
             </td>
         {{/textarea}}
         {{#hidden}}

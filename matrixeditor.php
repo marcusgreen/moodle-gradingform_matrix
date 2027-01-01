@@ -119,6 +119,7 @@ class MoodleQuickForm_matrixeditor extends HTML_QuickForm_input {
             // Initialising twice would attach every editor handler twice.
             if (!$this->jsrequested) {
                 $PAGE->requires->js_call_amd('gradingform_matrix/matrixeditor', 'init', [$name]);
+                $PAGE->requires->js_call_amd('gradingform_matrix/local/comments', 'init', [$name]);
                 $PAGE->requires->js_call_amd('gradingform_matrix/local/scoremapping', 'init', [$name]);
                 $this->jsrequested = true;
             }
@@ -142,7 +143,13 @@ class MoodleQuickForm_matrixeditor extends HTML_QuickForm_input {
         if (!$this->_flagFrozen) {
             $html .= $renderer->score_mapping_summary($data['criteria'], $data['options'], $this->getName());
         }
-        $html .= $renderer->display_matrix($data['criteria'], $data['options'], $mode, $this->getName());
+        $html .= $renderer->display_matrix(
+            $data['criteria'],
+            $data['options'],
+            $mode,
+            $this->getName(),
+            comments: $data['comments']
+        );
         return $html;
     }
 
@@ -184,7 +191,7 @@ class MoodleQuickForm_matrixeditor extends HTML_QuickForm_input {
         if (is_array($value)) {
             // For other array keys of $value no special treatment needed, copy them to return value as is.
             foreach (array_keys($value) as $key) {
-                if ($key != 'options' && $key != 'criteria') {
+                if (!in_array($key, ['options', 'criteria', 'comments'], true)) {
                     $return[$key] = $value[$key];
                 }
             }
@@ -274,6 +281,9 @@ class MoodleQuickForm_matrixeditor extends HTML_QuickForm_input {
             $return['criteria'][$id]['sortorder'] = $csortorder++;
         }
 
+        // Always set, so that deleting the last comment is saved.
+        $return['comments'] = $this->prepare_comments($value['comments'] ?? []);
+
         // Create validation error string (if needed).
         if ($withvalidation) {
             $validator = new \gradingform_matrix\local\framework\definition_validator();
@@ -292,6 +302,46 @@ class MoodleQuickForm_matrixeditor extends HTML_QuickForm_input {
             $this->validateddata = $return;
         }
         return $return;
+    }
+
+    /**
+     * Prepares the submitted frequently used comments, and processes their buttons (when JavaScript is disabled).
+     *
+     * @param mixed $comments submitted comments, keyed by id or NEWIDn
+     * @return array comments in the order to save them in, each with 'description'
+     */
+    protected function prepare_comments($comments): array {
+        $result = [];
+        $moved = null;
+        foreach (is_array($comments) ? $comments : [] as $id => $comment) {
+            if ($id === 'addcomment') {
+                $result[$this->get_next_id(array_keys($comments))] = ['description' => ''];
+                $this->nonjsbuttonpressed = true;
+                continue;
+            }
+            if (!is_array($comment) || !is_string($comment['description'] ?? null)) {
+                continue;
+            }
+            if (isset($comment['delete'])) {
+                $this->nonjsbuttonpressed = true;
+                continue;
+            }
+            if (isset($comment['moveup']) || isset($comment['movedown'])) {
+                $moved = [$id, isset($comment['moveup']) ? -1 : 1];
+                $this->nonjsbuttonpressed = true;
+            }
+            $result[$id] = ['description' => $comment['description']];
+        }
+        if ($moved) {
+            $ids = array_keys($result);
+            $from = array_search($moved[0], $ids);
+            $to = $from + $moved[1];
+            if (isset($ids[$to])) {
+                [$ids[$from], $ids[$to]] = [$ids[$to], $ids[$from]];
+                $result = array_replace(array_flip($ids), $result);
+            }
+        }
+        return $result;
     }
 
     /**

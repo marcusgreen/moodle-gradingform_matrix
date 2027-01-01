@@ -75,7 +75,8 @@ final class definition_importer_test extends \basic_testcase {
             FORMAT_MARKDOWN,
             ['sortlevelsasc' => 0, 'lockzeropoints' => 1, 'enableremarks' => 0],
             self::CRITERIA,
-            [['filepath' => '/', 'filename' => 'a.png', 'mimetype' => 'image/png', 'content' => "\x89PNG\0"]]
+            [['filepath' => '/', 'filename' => 'a.png', 'mimetype' => 'image/png', 'content' => "\x89PNG\0"]],
+            [['description' => 'Well done']]
         );
 
         $this->assertSame([
@@ -84,6 +85,7 @@ final class definition_importer_test extends \basic_testcase {
             'descriptionformat' => (int)FORMAT_MARKDOWN,
             'options' => ['sortlevelsasc' => 0, 'lockzeropoints' => 1, 'enableremarks' => 0],
             'criteria' => self::CRITERIA,
+            'comments' => ['Well done'],
             'files' => [['filepath' => '/', 'filename' => 'a.png', 'content' => "\x89PNG\0"]],
         ], $this->importer()->from_json($json));
     }
@@ -198,7 +200,14 @@ final class definition_importer_test extends \basic_testcase {
         ]);
         $this->assertSame(self::CRITERIA, $result['criteria']);
         $this->assertSame(
-            ['name' => null, 'description' => null, 'descriptionformat' => null, 'options' => null, 'files' => []],
+            [
+                'name' => null,
+                'description' => null,
+                'descriptionformat' => null,
+                'options' => null,
+                'comments' => null,
+                'files' => [],
+            ],
             array_diff_key($result, ['criteria' => 1])
         );
     }
