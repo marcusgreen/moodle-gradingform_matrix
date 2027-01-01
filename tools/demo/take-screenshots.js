@@ -159,17 +159,6 @@ const GROUPS = {
     await shot(page, 'insert-comment', [dialogue], 0);
   },
 
-  async results(page) {
-    await open(page, `/grade/grading/form/matrix/results.php?areaid=${ids.sourcearea}&ungraded=0`);
-    await page.locator('table tbody tr').first().waitFor();
-    await shot(page, 'results', [
-      page.getByRole('button', { name: 'Download', exact: true }),
-      page.getByRole('button', { name: 'Filters' }),
-      page.locator('.reportbuilder-table').first().locator('xpath=ancestor::*[contains(@class,"reportbuilder-wrapper") or ' +
-        'contains(@class,"table-responsive")][1]'),
-    ], 0);
-  },
-
   async ai(page) {
     await open(page, EDITOR + ids.formarea);
     await page.locator('[data-action="gradingform_matrix-aiassistant"]').click();

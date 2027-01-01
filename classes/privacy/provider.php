@@ -26,7 +26,6 @@ namespace gradingform_matrix\privacy;
 
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\writer;
-use gradingform_matrix\local\results_columns;
 
 /**
  * Privacy class for requesting user data.
@@ -36,8 +35,7 @@ use gradingform_matrix\local\results_columns;
  */
 class provider implements
     \core_grading\privacy\gradingform_provider_v2,
-    \core_privacy\local\metadata\provider,
-    \core_privacy\local\request\user_preference_provider {
+    \core_privacy\local\metadata\provider {
     /**
      * Returns meta data about this system.
      *
@@ -55,25 +53,7 @@ class provider implements
         $collection->add_external_location_link('aiprovider', [
             'prompt' => 'privacy:metadata:aiprovider:prompt',
         ], 'privacy:metadata:aiprovider');
-        $collection->add_user_preference(results_columns::PREFERENCE, 'privacy:metadata:preference:resultshidden');
         return $collection;
-    }
-
-    /**
-     * Export the user's preferences.
-     *
-     * @param int $userid
-     */
-    public static function export_user_preferences(int $userid) {
-        $hidden = get_user_preferences(results_columns::PREFERENCE, null, $userid);
-        if ($hidden !== null) {
-            writer::export_user_preference(
-                'gradingform_matrix',
-                results_columns::PREFERENCE,
-                $hidden,
-                get_string('privacy:metadata:preference:resultshidden', 'gradingform_matrix')
-            );
-        }
     }
 
     /**

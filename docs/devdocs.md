@@ -78,7 +78,6 @@ Matrix depends on, in the namespace `\local_gradinglib\`:
 | `change_summary`, `change_level` (library) | The result of `definition_diff`: which kinds of change were found (none, minor, major…) | `change_level` uses the integers the editor and regrade confirmation already use |
 | `filling_validator` | Checks a submission on the server for both the form and the web services (`is_complete()`, `is_empty()`) | Use one validator for both paths so the UI can't be bypassed |
 | `definition_exporter` | Writes a level-based definition as JSON, with description images embedded as base64 | Works for any method; nothing matrix-specific |
-| `item_resolver` | Matches graded items to users, and says which of them the current user may see and whether by name. Core stores an item id whose meaning depends on the activity (`assign_grades.id`, `forum_grades.id`) | Add an activity by extending `TABLES` in a subclass. Unknown areas are listed by item id |
 | `definition_importer` | Reads that JSON back, or criteria from spreadsheet rows (`from_rows()`), and checks their structure only | Content rules are left to the method's own editor, so each method keeps its own rules |
 | `spreadsheet_reader` | Reads the cells of a CSV file (comma, semicolon or tab; UTF-8 or Windows-1252) or the first sheet of an .xlsx or .ods file, with core's PhpSpreadsheet | Values only: formulas aren't calculated, their saved results are used. Size limits are constructor arguments. No `.xls`: Moodle's PhpSpreadsheet has no reader for it |
 
@@ -159,55 +158,10 @@ having to find them itself.
 
 ### Per-criterion results
 
-`results.php` (needs `moodle/grade:viewall`) shows the results as a Report Builder system report,
-`classes/reportbuilder/local/systemreports/results.php`, and downloads them through core
-`\core\dataformat`, so every installed format (CSV, Excel, ODS, …) works. The editing page links
-to it, and so does the activity's menu. Core grade exports hold only the final grade, which is complaint #11 in
-`docs/complaints.md`.
-
-- The menu link comes from `classes/hook_callbacks.php`, on core's `before_http_headers` hook. Core lets
-  only report plugins add to an activity's menu (`extend_navigation_module`), and its
-  `secondary_extend` hook runs on course pages only. Non-editing teachers need this link, because they
-  can view grades but can't open the editing page.
-- With the parameter `ungraded`, the report starts from the `user` table instead of `grading_instances`, and
-  joins the grading. The people are the assignment's `list_participants()`, so enrolment, access restrictions and
-  marking allocation work as in its own grading table, plus everyone already graded. `item_resolver` says
-  whether participants are known (`has_participants()`): only for assignments. `results.php` picks the default
-  from `UNGRADED_LIMIT`.
-- The latest instance of each item is found with `ROW_NUMBER()`. Core's `grading_instances` has no index on
-  `itemid`, and comparing instances with `NOT EXISTS` took 1.5 seconds with 2500 of them.
-- Groups: `item_resolver::groups()` returns only those the current user may see, and
-  `classes/reportbuilder/local/filters/group.php` filters by them. People can be in several.
-- Anonymous people are listed by participant number, never by user id, and without groups.
-- `classes/local/results_columns.php` keeps the kinds of column a user has hidden in the user preference
-  `gradingform_matrix_results_hidden`. The report reads it itself, so the page, its AJAX reloads and the download
-  always agree. A new column needs a kind in `KINDS` and a `register_kind()` check in the report. If level, points and
-  remark are all hidden, the query has no joins for criteria. This is not access control.
-- Only the instance that counts is listed: active, or waiting for a regrade. Drafts and
-  history are left out.
-- The grade is a percentage of the maximum grade, because core doesn't store the grade a
-  form gave (`grading_instances.rawgrade` is never written, MDL-31087) and the grade range is
-  only set while grading.
-- Identity columns and filters come from core's `user` entity, so they follow the site's
-  `showuseridentity` setting, custom profile fields included.
-- **The report is not downloadable in core's sense, on purpose.** Core's `/reportbuilder/download.php`
-  decodes each cell and then removes anything that looks like a tag, so a remark such as
-  "Use a <section> tag" would lose a word. `classes/local/results_download.php` reads the same
-  table and converts the cells itself. It also means that core shows no second download selector
-  below the table.
-- The report's `itemid` is the grading area id. Core keeps saved filters for each report record, and
-  one report instance for each user in a request whatever its parameters, so areas must not share
-  a record. `results.php` sets the parameter `forfile` when it creates the report for a download:
-  numbers then stay numbers.
-- Column titles and cells are HTML, so text is escaped with `s()`: criterion and level text after the
-  renderer's `plain_text()`, remarks through `remark_html()`, or `remark_plain_text()` in a file.
-- Each criterion needs one join. MySQL and MariaDB allow 61 tables in a query, so a form can have
-  about 55 criteria before the page fails.
-- `item_resolver` also decides what the current user may see: `is_anonymous()` hides names and
-  identity fields while an assignment's submissions are anonymous (unless the user has
-  `mod/assign:viewblinddetails`), and `visible_user_ids()` limits rows to the user's own groups
-  with separate groups. The report applies both in `initialise()`, so they also hold when the
-  table is reloaded with AJAX.
+These are in the separate report [Grades by criterion](https://github.com/marcusgreen/moodle-report_criteriagrades),
+for assignments and forums. It reads the tables
+`gradingform_matrix_levels` and `gradingform_matrix_fillings` and the controller's `matrix_criteria` and `get_options()`,
+and repeats the calculation of `level_sum_calculator`. Update it when one of these changes.
 
 ### Import and export
 
@@ -240,17 +194,16 @@ and text that is edited or stored stays raw, with every language in it. Display 
 criteria and levels as Markdown in `renderer.php` (`criterion_context()`, `level_context()`);
 the purifier keeps multilang spans (`purify_html()` in `lib/weblib.php`).
 
-- `renderer::plain_text()` formats and then strips the HTML, for accessible names,
-  `data-criterion` and the results, so these follow the reader's language too.
+- `renderer::plain_text()` formats and then strips the HTML, for accessible names
+  and `data-criterion`, so these follow the reader's language too.
 - `renderer::remark_html()` escapes a remark and keeps its line breaks, then runs filters
   (FORMAT_HTML). Markers type remarks in a plain textarea, so this keeps the rubric's
   "shows as typed" behaviour while letting `{mlang}` and similar filters work.
 - `controller::get_download_name()` runs the form name through `format_string()` for
-  `export.php` and `results.php` filenames. The exported JSON stays raw.
+  the filename of `export.php`. The exported JSON stays raw.
 - The grading panel (`fetch.php` `get_formatted_text()`) and the editor's live preview
   (`local_gradinglib`'s `render_text`) already format with filters.
-- Tests: `tests/renderer_test.php`, `results_test::test_columns_show_the_current_language()`,
-  `tests/behat/multilang.feature`. Plan: `docs/multilang-filter-plan.md`.
+- Tests: `tests/renderer_test.php`, `tests/behat/multilang.feature`. Plan: `docs/multilang-filter-plan.md`.
 
 ### Frequently used comments
 
@@ -286,7 +239,7 @@ score-based methods.
 | `criteria_repository`, `filling_repository` | `filling_validator`, `definition_validator` |
 | `definition_diff`, `change_summary`, `change_level` | `level_sum_calculator` |
 | `grade_calculator` (the interface) | Import and export |
-| The popout (`local_gradinglib/popout`) and text previews (`renderTexts()`) | `display_mode`, templates, the AI assistant, the results page |
+| The popout (`local_gradinglib/popout`) and text previews (`renderTexts()`) | `display_mode`, templates, the AI assistant |
 
 Copy what you need from the right-hand column and rename its namespace. Code moves to the library when two methods use it.
 
@@ -339,8 +292,6 @@ lib.php                    Controller and instance (adapters over core)
 renderer.php               HTML for all display modes
 edit.php, edit_form.php, matrixeditor.php  Editor
 import.php, export.php     JSON import and export
-results.php                Per-criterion results: table and download
-classes/reportbuilder/     The results report
 amd/src/                   matrix.js (grading), matrixeditor.js (editor),
                            local/scoremapping.js (editor's score-to-grade summary)
 backup/moodle2/            Backup and restore

@@ -66,5 +66,16 @@ function xmldb_gradingform_matrix_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2027010102, 'gradingform', 'matrix');
     }
 
+    if ($oldversion < 2027010105) {
+        // The results page is now a separate plugin, report_criteriagrades. Remove which columns users had hidden, and
+        // the records and saved filters of the old report.
+        $DB->delete_records('user_preferences', ['name' => 'gradingform_matrix_results_hidden']);
+        $source = 'gradingform_matrix\\reportbuilder\\local\\systemreports\\results';
+        $reportids = $DB->get_fieldset('reportbuilder_report', 'id', ['source' => $source]);
+        $DB->delete_records_list('reportbuilder_user_filter', 'reportid', $reportids);
+        $DB->delete_records_list('reportbuilder_report', 'id', $reportids);
+        upgrade_plugin_savepoint(true, 2027010105, 'gradingform', 'matrix');
+    }
+
     return true;
 }

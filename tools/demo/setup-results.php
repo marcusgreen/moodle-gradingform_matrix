@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Prepares the results demo video: the three demo students graded with the matrix, with remarks.
+ * Prepares the grades for the screenshots: the three demo students graded with the matrix, with remarks.
  *
  * Uses the matrix assignment and the students that setup-grading.php made. Replaces any grades
  * they have in it with the grades below, given by the demo teacher.
