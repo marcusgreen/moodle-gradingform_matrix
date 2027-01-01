@@ -79,3 +79,19 @@ students from `setup-grading.php`.
 php public/grade/grading/form/matrix/tools/demo/setup-results.php
 NODE_PATH=$PWD/node_modules node public/grade/grading/form/matrix/tools/demo/record-results.js
 ```
+
+# Screenshots of the user guide
+
+`take-screenshots.js` takes the screenshots in `docs/images`, which `docs/userdocs.md` shows. Take them again when
+the look of a page in the guide changes. Name one or more groups (`setup`, `editor`, `grader`, `remarks`, `results`,
+`ai`) to take only those. The `ai` group asks the site's AI provider for a real proposal.
+
+`setup-screenshots.php` prepares it. It adds two temporary assignments to the course, one without a grading form and one
+with a copy of the demo matrix and some frequently used comments. Run it with `--delete` afterwards to remove them. It
+needs the students and grades from `setup-grading.php` and `setup-results.php`, and doesn't change them.
+
+```
+php public/grade/grading/form/matrix/tools/demo/setup-screenshots.php
+NODE_PATH=$PWD/node_modules node public/grade/grading/form/matrix/tools/demo/take-screenshots.js
+php public/grade/grading/form/matrix/tools/demo/setup-screenshots.php --delete
+```

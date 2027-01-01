@@ -272,5 +272,5 @@ async function recordVideo(name, record) {
 
 module.exports = {
   BASE, COURSE, SIZE, pause, captions, card, highlight, unhighlight, ring, click, clickAndLoad, type,
-  courseurl, recordVideo,
+  courseurl, login, recordVideo,
 };

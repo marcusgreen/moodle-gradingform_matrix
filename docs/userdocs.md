@@ -56,6 +56,8 @@ The formatting is shown wherever the form is displayed: the preview, while gradi
 students view their feedback. On the editing page, too, criteria and levels you aren't
 editing show the formatting. Click one to edit it, and you see the text you typed.
 
+![Two criteria in the editor. The level being edited shows its Markdown, and the other levels show their formatting.](images/editor-markdown.png)
+
 ### 2. The form fits the space it has
 
 Rubric's grid is a wide table. In the assignment grader it's squeezed into the narrow panel
@@ -71,6 +73,8 @@ Matrix rearranges itself to fit, when grading, reviewing, viewing and previewing
   narrower than about 120 pixels, so a criterion with 8 levels switches sooner than one with 3.
   With three levels, the form keeps them side by side even when the review panel is collapsed
   in the assignment grader, where Moodle limits the grade panel to about 800 pixels.
+
+![The assignment grader with a student's essay, and the grading form in the narrow side panel with its levels listed one above another.](images/grader-side-panel.png)
 
 Levels listed one above another are separated by a clear line, so you can see where one ends
 and the next begins.
@@ -101,6 +105,8 @@ box. In Matrix, that box can be changed to suit you:
 
 On a small screen, the popped-out form fills the screen.
 
+![The grading form popped out over the essay as a grid, with the maximise button at the top right and the resize handle at the bottom right.](images/grader-popout.png)
+
 ### 4. Choosing levels with the keyboard and screen readers
 
 Each criterion's levels work as a group of radio buttons:
@@ -120,6 +126,8 @@ for WCAG 2.2 level AA, and text stays readable when its spacing is increased (WC
 
 The editing page has **Export** and **Import** buttons. Rubric has neither.
 
+![The buttons at the top of the editing page: Import, Export, View results and AI assistant.](images/editor-buttons.png)
+
 - **Export** downloads the whole grading form as a file: its name, description (including
   any images), options, criteria and levels. You can keep it as a backup or move it to
   another course or another Moodle site.
@@ -129,6 +137,8 @@ The editing page has **Export** and **Import** buttons. Rubric has neither.
     existing grades depend on its levels. Create a new form instead.
   - If the file isn't a valid export (for example, a score that isn't a number), the import
     is refused with a message that tells you where the problem is.
+
+![The import page, with a box to drop a file in and the accepted file types: CSV, Excel, JSON and OpenDocument.](images/import.png)
 
 Rubric's only way to reuse a form is the template system, and that works only within one
 site. Export and import also work between sites.
@@ -176,6 +186,8 @@ you choose and drafts a grading form with you in a conversation.
 5. When you're happy, select **Apply as draft**. This replaces the current form with the
    proposal and saves it as a draft. Check it, then save it to make it ready.
 
+![The AI assistant, with the course material and the conversation on the left and the proposed grading form on the right.](images/ai-assistant.png)
+
 Things to know:
 
 - The material you select is sent to the site's AI provider. AI can make mistakes, so check
@@ -202,6 +214,8 @@ The summary updates as you change points, add or delete levels and criteria, or 
 untick **Calculate grade having a minimum score of the minimum achievable grade for the
 grading form**. The lowest total is the sum of each criterion's lowest level.
 
+![The summary above the first criterion. Every lowest level is worth 1 point, so the lowest possible total is 4 points, or 25% of the maximum grade.](images/score-summary.png)
+
 This is there because Rubric's most common complaint is grades that look wrong when no level
 is worth 0. With that option unticked, a student who gets the lowest level everywhere gets
 **0**, even if those levels are worth points. The summary shows **0%** in that case, so you
@@ -221,6 +235,8 @@ the form's editing page. A table opens with one row for each person graded with 
 - who graded them, when, and whether the grade needs regrading after a change to the form
 - for each criterion: the level chosen, its points and the remark
 - the total points, and the grade as a percentage of the activity's maximum grade
+
+![The results table, with the level, points and remark of each criterion for three students, and the buttons to choose columns, filter and download.](images/results.png)
 
 Select a column heading to sort, or **Filters** to show only some people, or only grades that need
 regrading. To get a file, choose a format above the table (for example CSV or Excel) and select
@@ -267,8 +283,7 @@ the name of a downloaded file.
 
 - The editor shows every language, so you can edit them all. The formatted preview below each
   box shows yours.
-- Remarks keep the line breaks you type. They are shown as typed, so HTML in them shows as
-  text. Filters still run on them: the `{mlang}` syntax works in a remark, but the `<span>`
+- HTML in remarks shows as text. Filters still run on them: the `{mlang}` syntax works in a remark, but the `<span>`
   syntax does not.
 - With the `{mlang}` syntax, someone whose language has no block sees nothing: an empty
   criterion or level. End each text with an `{mlang other}…{mlang}` block, which is shown to
@@ -286,17 +301,36 @@ the name of a downloaded file.
 
 Rubric shows criteria, levels and remarks as plain text, so it shows every language at once.
 
-### 10. Frequently used comments
+### 10. Formatted remarks (Markdown)
+
+Remarks can have Markdown, as criteria and levels can: `**bold**`, `*italics*`, lists and links. The person graded sees
+the remark formatted. **Preview**, under each remark, shows how it will look before you save.
+
+![A criterion being graded, with a level selected, a remark written in Markdown, and the Preview and Insert frequently used comment buttons.](images/remark.png)
+
+![The preview of the same remark, with bold text and a bulleted list.](images/remark-preview.png)
+
+- Line breaks are kept. Put an empty line before a list.
+- HTML is shown as you typed it, so you can write about a `<section>` tag.
+- For mathematics use `$$...$$`. Markdown removes the backslashes of `\(...\)`.
+- The results page shows remarks formatted, and its downloads have them as plain text.
+
+### 11. Frequently used comments
 
 A form can have a list of comments that markers use often, as in core's Marking guide.
 
 - **To write them:** in the editor, under the criteria, press **Add frequently used comment**. You can change,
   move and delete comments at any time. This never asks for work to be graded again.
+
+  ![Three frequently used comments in the editor, each with buttons to move and delete it.](images/comments-editor.png)
+
 - **To use them:** when grading, press **Insert frequently used comment** under a remark and choose one. It is
   added on a new line after anything already there, and you can then change it like any other text.
 
-Comments are plain text and are inserted exactly as written. Students don't see the list, only the remarks. The
-button only shows if the form has comments and allows remarks.
+  ![The list of frequently used comments to choose from when grading.](images/insert-comment.png)
+
+Comments are inserted exactly as written, so Markdown in them works as in any remark. Students don't see the
+list, only the remarks. The button only shows if the form has comments and allows remarks.
 
 Comments are copied with the form, and are included in backups and in `.json` exports. Spreadsheets and the AI
 assistant leave the form's comments as they are. Whole forum grading doesn't have the button.
@@ -305,6 +339,9 @@ assistant leave the form's comments as they are. Whole forum grading doesn't hav
 
 1. Open the activity (for example an assignment), then go to **Advanced grading**.
 2. Under **Change active grading method to**, choose **Rubric (Matrix)**.
+
+   ![The Advanced grading page with Rubric (Matrix) chosen, and the choices to define a new form from scratch or from a template.](images/choose-method.png)
+
 3. Choose **Define new grading form from scratch**, or start from a template.
 4. Add criteria and levels, set the options, then select **Save grading form and make it
    ready**.
