@@ -126,7 +126,7 @@ for WCAG 2.2 level AA, and text stays readable when its spacing is increased (WC
 
 The editing page has **Export** and **Import** buttons. Rubric has neither.
 
-![The buttons at the top of the editing page: Import, Export, View results and AI assistant.](images/editor-buttons.png)
+![The buttons at the top of the editing page: Import, Export and AI assistant.](images/editor-buttons.png)
 
 - **Export** downloads the whole grading form as a file: its name, description (including
   any images), options, criteria and levels. You can keep it as a backup or move it to
@@ -228,43 +228,8 @@ points.
 
 ### 8. See and download each criterion's results
 
-Select **Grading results** in the activity's menu (it may be under **More**), or **View results** on
-the form's editing page. A table opens with one row for each person graded with the form:
-
-- their name and the identity fields your site shows, such as email address
-- who graded them, when, and whether the grade needs regrading after a change to the form
-- for each criterion: the level chosen, its points and the remark
-- the total points, and the grade as a percentage of the activity's maximum grade
-
-![The results table, with the level, points and remark of each criterion for three students, and the buttons to choose columns, filter and download.](images/results.png)
-
-Select a column heading to sort, or **Filters** to show only some people, or only grades that need
-regrading. To get a file, choose a format above the table (for example CSV or Excel) and select
-**Download**. The file has the same columns, filters and order as the table, and all its pages.
-
-In an assignment, students without a grade from this form are listed too, with the status **Not graded**.
-To see who is left to grade, filter by that status. It doesn't say whether they have submitted. Select
-**Hide ungraded students** to list only graded people. If the assignment has more than 2000 students,
-ungraded ones are hidden until you select **Show ungraded students**. The download follows what you chose.
-If markers are allocated to students, markers only get their own ungraded students.
-
-If the activity has groups, there is a **Groups** column, and you can filter by group.
-
-The names stay in place when you scroll the table sideways. If it is too wide, select **Choose columns** above it, untick what you don't need and select
-**Save changes**. **Level**, **Points** and **Remark** each apply to every criterion. The name is always shown.
-Your choice is remembered for all your Matrix results, also applies to downloads, and changes nothing for other
-people. You can still filter by a column you have hidden.
-
-Only each person's current grade is included, not drafts or earlier grades. Rubric has no
-way to do this: Moodle's grade export gives only the final grade.
-
-If the assignment uses anonymous submissions, people are listed as "Participant 12" until
-identities are revealed, and can't be sorted or filtered by name. Groups are left out then, because a small group could
-tell who somebody is. With separate groups, you only get the results of your own groups,
-unless you can access all groups.
-
-You need permission to view all grades (`moodle/grade:viewall`). This works for assignments
-and forums. Forums list graded people only. In other activities, people are listed by item ID instead of by name.
+If your site has the report [Grades by criterion](https://github.com/marcusgreen/moodle-report_criteriagrades), select **Matrix grades** in the menu of the
+assignment or forum (it may be under **More**). It shows the level, points and remark each student got for each criterion, and can download them, for example for Excel.
 
 ### 9. Text in several languages
 
@@ -278,7 +243,7 @@ level in several languages, and each person sees their own:
 The `{mlang en}Spelling{mlang}{mlang de}Rechtschreibung{mlang}` syntax of the separate
 Multi-Language Content (v2) filter works too. This applies wherever the form is read:
 criteria, levels and the form's description when grading, previewing and viewing feedback,
-the names screen readers announce, the column headings and cells of the results, and
+the names screen readers announce, and
 the name of a downloaded file.
 
 - The editor shows every language, so you can edit them all. The formatted preview below each
@@ -313,7 +278,6 @@ the remark formatted. **Preview**, under each remark, shows how it will look bef
 - Line breaks are kept. Put an empty line before a list.
 - HTML is shown as you typed it, so you can write about a `<section>` tag.
 - For mathematics use `$$...$$`. Markdown removes the backslashes of `\(...\)`.
-- The results page shows remarks formatted, and its downloads have them as plain text.
 
 ### 11. Frequently used comments
 

@@ -62,33 +62,15 @@ NODE_PATH=$PWD/node_modules node public/grade/grading/form/matrix/tools/demo/rec
 The overlay helpers shared with future recordings are in `demo-common.js`. `BASE` and `COURSE` override the
 wwwroot and the course. On failure the script saves `out/failure.png`.
 
-# Demo video: downloading each criterion's results
-
-`record-results.js` records the teacher opening the Matrix assignment's grading form, selecting **Download
-results**, choosing CSV and downloading the file. A browser download isn't visible, so the file's contents are
-then shown as a table over the page: one row per student, three columns (level, points, remark) for each
-criterion, then the total and the grade as a percentage. About 1¼ minutes.
-
-Output: `out/matrix-results-demo.webm` and `out/matrix-results-demo.mp4`.
-
-`setup-results.php` prepares it, and can be run again before each recording. It replaces the three demo
-students' grades in the Matrix assignment with fixed levels and remarks, given by the demo teacher. It needs the
-students from `setup-grading.php`.
-
-```
-php public/grade/grading/form/matrix/tools/demo/setup-results.php
-NODE_PATH=$PWD/node_modules node public/grade/grading/form/matrix/tools/demo/record-results.js
-```
-
 # Screenshots of the user guide
 
 `take-screenshots.js` takes the screenshots in `docs/images`, which `docs/userdocs.md` shows. Take them again when
-the look of a page in the guide changes. Name one or more groups (`setup`, `editor`, `grader`, `remarks`, `results`,
+the look of a page in the guide changes. Name one or more groups (`setup`, `editor`, `grader`, `remarks`,
 `ai`) to take only those. The `ai` group asks the site's AI provider for a real proposal.
 
 `setup-screenshots.php` prepares it. It adds two temporary assignments to the course, one without a grading form and one
 with a copy of the demo matrix and some frequently used comments. Run it with `--delete` afterwards to remove them. It
-needs the students and grades from `setup-grading.php` and `setup-results.php`, and doesn't change them.
+needs the students from `setup-grading.php`, and the grades that `setup-results.php` gives them. It doesn't change them.
 
 ```
 php public/grade/grading/form/matrix/tools/demo/setup-screenshots.php

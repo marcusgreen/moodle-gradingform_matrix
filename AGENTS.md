@@ -36,7 +36,7 @@ It is alpha, needs Moodle 5.1 or later (`version.php`), and lives in `public/gra
 | criterion, level | A row of the form, and one of the choices in it, with a score |
 | instance | One marking of one item with the form. Core stores it in `grading_instances` |
 | filling | What was chosen and written for one criterion in an instance |
-| item | What is graded. Its id is an `assign_grades` or `forum_grades` id, **not** a user id. See `item_resolver` |
+| item | What is graded. Its id is an `assign_grades` or `forum_grades` id, **not** a user id. |
 | `NEWID1` | Key of a criterion or level in the editor that isn't saved yet |
 
 ## Where things are
@@ -60,7 +60,6 @@ It is alpha, needs Moodle 5.1 or later (`version.php`), and lives in `public/gra
 | Import and export | `definition_exporter.php`, `definition_importer.php`, `definition_transfer.php`, `spreadsheet_reader.php` in the framework |
 | Site settings | `settings.php`. The library shows them, see the traps below |
 | AI assistant | `classes/local/ai_form.php`: the instructions to the AI, the check of a proposal, its preview, and how it is saved. The rest is `classes/ai/`, `classes/external/ai_*.php` and `aiassistant.js` in the library |
-| Results page | `results.php`, `classes/reportbuilder/` |
 
 `lib.php` is only a stub that core includes. The controller and instance classes are in `classes/`.
 
@@ -78,8 +77,9 @@ What happens:
   no error. Get the comparison from `criteria_repository()->diff()`, not with `new definition_diff()`.
 - **A change to a new field counts as a text change,** which doesn't ask for regrading. If the field affects the grade, such
   as a weight, also name it in the `gradefields` argument of `criteria_repository`.
-- **Replacing the calculator is not enough** if the possible range changes. `get_min_max_score()` in the controller,
-  `score_mapping_summary()` in the renderer and the results report call `level_sum_calculator` directly.
+- **Replacing the calculator is not enough** if the possible range changes. `get_min_max_score()` in the controller and
+  `score_mapping_summary()` in the renderer call `level_sum_calculator` directly.
+  The separate report `report_criteriagrades` repeats the calculation.
 - **The score-to-grade summary is calculated twice,** in PHP (`level_sum_calculator::lowest_grade_fraction()`) and in
   `amd/src/local/scoremapping.js`. Change both.
 - **`definition_validator` is created directly** in `matrixeditor.php` and `definition_transfer.php`, so a subclass has to be

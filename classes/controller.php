@@ -29,7 +29,6 @@ use gradingform_matrix\local\framework\definition_transfer;
 use gradingform_matrix\local\framework\display_mode;
 use gradingform_matrix\local\framework\external_structures;
 use gradingform_matrix\local\framework\filling_validator;
-use gradingform_matrix\local\framework\item_resolver;
 use gradingform_matrix\local\framework\level_sum_calculator;
 use gradingform_matrix\local\framework\spreadsheet_reader;
 use local_gradinglib\change_level;
@@ -300,15 +299,6 @@ class gradingform_matrix_controller extends gradingform_controller {
         $name = format_string($this->get_definition()->name, true, ['context' => $this->get_context()]);
         $name = trim(html_entity_decode(strip_tags($name), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         return core_text::substr($name, 0, 100) ?: 'gradingform';
-    }
-
-    /**
-     * Returns the resolver that matches this area's graded items to users.
-     *
-     * @return item_resolver
-     */
-    public function item_resolver(): item_resolver {
-        return new item_resolver($this->get_component(), $this->get_area(), $this->get_context());
     }
 
     /**

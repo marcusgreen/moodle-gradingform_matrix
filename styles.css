@@ -632,23 +632,3 @@
 .gradingform_matrix .plainvalue .textvalue ol:last-child {
     margin-bottom: 0;
 }
-
-/* Results: the name stays in place when the table scrolls sideways. Narrow screens show cards instead of a table. */
-@media (min-width: 768px) {
-    .path-grade-grading-form-matrix .reportbuilder-table tr > :first-child {
-        position: sticky;
-        left: 0;
-        z-index: 1;
-        background-color: var(--bs-body-bg);
-    }
-
-    /* A border of the cell itself would scroll away, because the table's borders are collapsed. */
-    .path-grade-grading-form-matrix .reportbuilder-table tr > :first-child::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        right: 0;
-        border-right: 1px solid var(--bs-border-color);
-    }
-}

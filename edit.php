@@ -98,13 +98,6 @@ if ($controller->is_form_defined()) {
         'url' => (new moodle_url('/grade/grading/form/matrix/export.php', ['areaid' => $areaid]))->out(false),
     ];
 }
-if ($controller->is_form_defined() && has_capability('moodle/grade:viewall', $context)) {
-    $actions[] = [
-        'label' => get_string('resultsview', 'gradingform_matrix'),
-        'style' => 'btn-secondary',
-        'url' => (new moodle_url('/grade/grading/form/matrix/results.php', ['areaid' => $areaid]))->out(false),
-    ];
-}
 if (\local_gradinglib\ai\form::can_use('gradingform_matrix', $context)) {
     $actions[] = [
         'label' => get_string('aiassistant', 'local_gradinglib'),
