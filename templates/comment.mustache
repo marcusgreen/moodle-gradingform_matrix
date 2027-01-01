@@ -17,13 +17,9 @@
 {{!
     @template gradingform_matrix/comment
 
-    One frequently used comment: text to read, or a textarea with buttons when editing.
-
-    Classes required for JS:
-    * comment
+    The content of one item in gradingform_matrix/comments: text to read, or a textarea with buttons when editing.
 
     Context variables required for this template:
-    * id: the list item
     * text: plain text of the comment
     * hidden: optional {name}, to send the text again while changes are confirmed
     * textarea: optional {name, id} when editing
@@ -31,24 +27,21 @@
 
     Example context (json):
     {
-        "id": "advancedgrading-comments-1",
         "text": "Name your source and its date.",
         "textarea": {"name": "advancedgrading[comments][1][description]", "id": "advancedgrading-comments-1-description"},
         "buttons": [{"name": "advancedgrading[comments][1][delete]", "id": "advancedgrading-comments-1-delete", "label": "Delete"}]
     }
 }}
-<li class="comment mb-2" id="{{id}}">
-    {{#textarea}}
-        <textarea name="{{name}}" id="{{id}}" class="form-control" rows="2"
-                  aria-label="{{#str}} comment, gradingform_matrix {{/str}}">{{text}}</textarea>
-        <div class="mt-1">
-            {{#buttons}}
-                <input type="submit" name="{{name}}" id="{{id}}" class="btn btn-sm btn-outline-secondary" value="{{label}}">
-            {{/buttons}}
-        </div>
-    {{/textarea}}
-    {{^textarea}}
-        {{#hidden}}<input type="hidden" name="{{name}}" value="{{text}}">{{/hidden}}
-        <span class="comment-text">{{text}}</span>
-    {{/textarea}}
-</li>
+{{#textarea}}
+    <textarea name="{{name}}" id="{{id}}" class="form-control" rows="2"
+              aria-label="{{#str}} comment, gradingform_matrix {{/str}}">{{text}}</textarea>
+    <div class="mt-1">
+        {{#buttons}}
+            <input type="submit" name="{{name}}" id="{{id}}" class="btn btn-sm btn-outline-secondary" value="{{label}}">
+        {{/buttons}}
+    </div>
+{{/textarea}}
+{{^textarea}}
+    {{#hidden}}<input type="hidden" name="{{name}}" value="{{text}}">{{/hidden}}
+    <span class="comment-text">{{text}}</span>
+{{/textarea}}

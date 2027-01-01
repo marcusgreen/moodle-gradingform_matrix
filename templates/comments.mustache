@@ -28,7 +28,7 @@
     Context variables required for this template:
     * id: the list
     * editable: whether the comments can be changed
-    * comments: list, see gradingform_matrix/comment
+    * comments: list of {id, ...}, for the rest see gradingform_matrix/comment
     * newcomment: optional, a comment with {COMMENT-id} for its id
     * addbutton: optional {name, id} when editing
 
@@ -46,12 +46,16 @@
     {{/editable}}
     <ul class="comments-list list-unstyled mb-2" aria-labelledby="{{id}}-heading">
         {{#comments}}
-            {{> gradingform_matrix/comment }}
+            <li class="comment mb-2" id="{{id}}">
+                {{> gradingform_matrix/comment }}
+            </li>
         {{/comments}}
     </ul>
     {{#newcomment}}
         <template data-region="gradingform_matrix-newcomment">
-            {{> gradingform_matrix/comment }}
+            <li class="comment mb-2" id="{{id}}">
+                {{> gradingform_matrix/comment }}
+            </li>
         </template>
     {{/newcomment}}
     {{#addbutton}}
