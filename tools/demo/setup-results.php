@@ -96,7 +96,7 @@ foreach (GRADES as $username => [$points, $remarks]) {
         if ($levelid === null) {
             cli_error("Criterion '{$criterion['description']}' has no level worth {$points[$i]} points.");
         }
-        $fillings[$criterion['id']] = ['levelid' => $levelid, 'remark' => $remarks[$i] ?? '', 'remarkformat' => FORMAT_PLAIN];
+        $fillings[$criterion['id']] = ['levelid' => $levelid, 'remark' => $remarks[$i] ?? '', 'remarkformat' => FORMAT_MARKDOWN];
     }
 
     $grade = $assign->get_user_grade($user->id, true);

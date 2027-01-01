@@ -295,9 +295,26 @@
     font-weight: bold;
 }
 
-/* Leave room under the remark for the button that inserts a comment. */
-.gradingform_matrix .criterion > .remark:has(.local_gradinglib-opencomments) textarea {
-    height: calc(100% - 2.5rem);
+/* The remark takes the height that the hint and buttons under it leave. */
+.gradingform_matrix .remark-edit {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    height: 100%;
+}
+
+.gradingform_matrix .criterion > .remark .remark-edit textarea {
+    flex: 1 1 auto;
+    height: auto;
+}
+
+.gradingform_matrix .remark-tools > .btn {
+    margin-top: .25rem;
+}
+
+/* The space after a remark comes from its cell. */
+.gradingform_matrix .criterion > .remark > :last-child {
+    margin-bottom: 0;
 }
 
 /* Frequently used comments keep the line breaks they were written with. */

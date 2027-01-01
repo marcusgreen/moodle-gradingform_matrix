@@ -96,7 +96,12 @@ comment** under a remark adds one of them to it. Students never see the list.
 - `renderer.php` — `comments_context()`, `templates/comments.mustache`, `amd/src/local/comments.js` — the list in the editor
 - `local_gradinglib/commentchooser` — the button and the list to choose from
 
-### 9. Naming / packaging
+### 9. Markdown in remarks
+The person graded sees a remark's Markdown formatted, and the marker can preview it. HTML in a remark shows as typed.
+- `renderer.php` — `remark_html()`, `remark_plain_text()`
+- `local_gradinglib\text_formatter`, `local_gradinglib/remarkpreview` — the formatting and the **Preview** button
+
+### 10. Naming / packaging
 All identifiers, language strings, tests and backup classes are renamed
 `rubric` → `matrix` (e.g. `gradingform_matrix_controller`,
 `backup_gradingform_matrix_plugin`, `edit_matrix.feature`).

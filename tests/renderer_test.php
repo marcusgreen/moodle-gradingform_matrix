@@ -91,6 +91,23 @@ final class renderer_test extends \advanced_testcase {
         $this->assertStringContainsString('<img', $html);
     }
 
+    public function test_remark_is_markdown_for_readers(): void {
+        $renderer = $this->renderer_with_filter('emoticon', TEXTFILTER_OFF);
+        $options = \gradingform_matrix_controller::get_default_options();
+        $criterion = ['id' => 1, 'description' => 'Spelling', 'sortorder' => 1, 'class' => ''];
+        $render = fn(display_mode $mode): string => $renderer
+            ->criterion_template($mode, $options, 'advancedgrading', $criterion, '', ['remark' => '**Good** work']);
+
+        foreach ([display_mode::VIEW, display_mode::REVIEW] as $mode) {
+            $this->assertStringContainsString('<strong>Good</strong> work', $render($mode));
+            $this->assertStringNotContainsString('**', $render($mode));
+            $this->assertStringNotContainsString('previewremark', $render($mode));
+        }
+        // The marker edits the text as it was typed.
+        $this->assertMatchesRegularExpression('~<textarea[^>]*>\*\*Good\*\* work</textarea>~', $render(display_mode::EVAL));
+        $this->assertStringContainsString('previewremark', $render(display_mode::EVAL));
+    }
+
     public function test_remark_cell_is_filtered(): void {
         $renderer = $this->renderer_with_filter('emoticon', TEXTFILTER_ON);
         set_config('formats', implode(',', [FORMAT_HTML, FORMAT_MARKDOWN, FORMAT_MOODLE]), 'filter_emoticon');
@@ -100,7 +117,7 @@ final class renderer_test extends \advanced_testcase {
         $value = ['remark' => 'Nice :-)'];
         $html = $renderer->criterion_template(display_mode::REVIEW, $options, 'advancedgrading', $criterion, '', $value);
 
-        $this->assertMatchesRegularExpression('~<td class="remark"[^>]*>Nice <img~', $html);
+        $this->assertMatchesRegularExpression('~<td class="remark"[^>]*>\s*<p>Nice <img~', $html);
     }
 
     public function test_text_without_a_stored_format_is_markdown(): void {
