@@ -23,10 +23,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use gradingform_matrix\local\framework\ai\assistant;
-use gradingform_matrix\local\framework\ai\backend;
-use gradingform_matrix\local\framework\ai\prompt_builder;
-use gradingform_matrix\local\framework\ai\reply_parser;
 use gradingform_matrix\local\framework\definition_exporter;
 use gradingform_matrix\local\framework\definition_importer;
 use gradingform_matrix\local\framework\definition_transfer;
@@ -340,32 +336,6 @@ class gradingform_matrix_controller extends gradingform_controller {
      */
     public function definition_importer(): definition_importer {
         return new definition_importer(self::get_default_options(), 'gradingform_matrix');
-    }
-
-    /**
-     * Returns the AI assistant for this method, which proposes forms with scored levels and Markdown definitions.
-     *
-     * @param backend $backend
-     * @return assistant
-     */
-    public function ai_assistant(backend $backend): assistant {
-        $rules = implode("\n", [
-            '- Give each criterion between 2 and 6 levels. The lowest level usually scores 0.',
-            '- Scores are numbers, and higher levels score more.',
-            '- Level definitions may use Markdown. Start each one with the name of the level in bold, for example',
-            '  "**Competent**", then a blank line, then one or two sentences.',
-            '- Criterion descriptions are short headings, such as "Use of evidence".',
-        ]);
-        return new assistant($backend, new prompt_builder($rules), $this->ai_reply_parser());
-    }
-
-    /**
-     * Returns the reader for the AI assistant's replies and proposals.
-     *
-     * @return reply_parser
-     */
-    public function ai_reply_parser(): reply_parser {
-        return new reply_parser($this->definition_importer());
     }
 
     /**

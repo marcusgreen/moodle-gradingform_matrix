@@ -16,6 +16,7 @@
 
 namespace gradingform_matrix\local;
 
+use local_gradinglib\ai\form;
 use local_gradinglib\method_settings;
 
 /**
@@ -26,7 +27,7 @@ use local_gradinglib\method_settings;
  * @copyright  2026 Marcus Green
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(ai_settings::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(form::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(layout_settings::class)]
 final class settings_test extends \advanced_testcase {
     /**
@@ -62,7 +63,7 @@ final class settings_test extends \advanced_testcase {
         unset_config('enableai', 'gradingform_matrix');
         unset_config('stacknarrow', 'gradingform_matrix');
         // The defaults in settings.php.
-        $this->assertFalse(ai_settings::enabled());
+        $this->assertFalse(form::enabled('gradingform_matrix'));
         $this->assertTrue(layout_settings::stack_narrow());
     }
 
@@ -71,7 +72,7 @@ final class settings_test extends \advanced_testcase {
         foreach ([true, false] as $value) {
             $this->assertSame('', $settings['enableai']->write_setting((string)(int)$value));
             $this->assertSame('', $settings['stacknarrow']->write_setting((string)(int)$value));
-            $this->assertSame($value, ai_settings::enabled());
+            $this->assertSame($value, form::enabled('gradingform_matrix'));
             $this->assertSame($value, layout_settings::stack_narrow());
         }
     }

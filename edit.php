@@ -105,13 +105,13 @@ if ($controller->is_form_defined() && has_capability('moodle/grade:viewall', $co
         'url' => (new moodle_url('/grade/grading/form/matrix/results.php', ['areaid' => $areaid]))->out(false),
     ];
 }
-if (\gradingform_matrix\local\ai_settings::enabled() && has_capability('gradingform/matrix:useaiassistant', $context)) {
+if (\local_gradinglib\ai\form::can_use('gradingform_matrix', $context)) {
     $actions[] = [
-        'label' => get_string('aiassistant', 'gradingform_matrix'),
+        'label' => get_string('aiassistant', 'local_gradinglib'),
         'style' => 'btn-secondary',
-        'action' => 'gradingform_matrix-aiassistant',
+        'action' => 'local_gradinglib-aiassistant',
     ];
-    $PAGE->requires->js_call_amd('gradingform_matrix/local/aiassistant', 'init', [$areaid]);
+    $PAGE->requires->js_call_amd('local_gradinglib/aiassistant', 'init', ['gradingform_matrix', $areaid]);
 }
 if (has_capability('moodle/site:config', context_system::instance())) {
     $actions[] = [

@@ -59,7 +59,7 @@ It is alpha, needs Moodle 5.1 or later (`version.php`), and lives in `public/gra
 | Grading panel (whole forum grading) | `classes/grades/.../fetch.php` and `store.php`, `templates/grades/grader/gradingpanel.mustache` |
 | Import and export | `definition_exporter.php`, `definition_importer.php`, `definition_transfer.php`, `spreadsheet_reader.php` in the framework |
 | Site settings | `settings.php`. The library shows them, see the traps below |
-| AI assistant | `classes/local/framework/ai/`, `classes/external/ai_*.php`, `amd/src/local/aiassistant.js` |
+| AI assistant | `classes/local/ai_form.php`: the instructions to the AI, the check of a proposal, its preview, and how it is saved. The rest is `classes/ai/`, `classes/external/ai_*.php` and `aiassistant.js` in the library |
 | Results page | `results.php`, `classes/reportbuilder/` |
 
 `lib.php` is only a stub that core includes. The controller and instance classes are in `classes/`.
@@ -106,7 +106,7 @@ up and restored. It doesn't check the editor, the web services, the grading pane
 6. `backup/moodle2/`: the field lists in the backup class
 7. `definition_exporter`, `definition_importer` and `import()` in `definition_transfer`, which list the fields one by one.
    Give the field a default: CSV files, older exports and AI replies don't have it
-8. The AI assistant's `prompt_builder` and `reply_parser`, if it should suggest values
+8. The AI assistant's `classes/local/ai_form.php`, if it should suggest values: `prompt_builder()` and `preview()`
 9. `classes/privacy/provider.php`, for a field of a filling
 10. If it affects the grade: the calculator, everything that calls `level_sum_calculator` directly, `scoremapping.js` and
     `gradefields` in `criteria_repository()`. See the traps above
